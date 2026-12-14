@@ -2,19 +2,19 @@
   <img src="icon/xiaohuangyu-logo.png" alt="小皇鱼助手 Logo" width="104" height="104" />
 </p>
 
-<h1 align="center">小皇鱼助手（XiaoHuangYu Assistant）</h1>
+<h1 align="center">小皇鱼助手 · 闲鱼自动回复 / 闲鱼自动发货 / 闲鱼拓客多账号托管工具</h1>
 
 <p align="center">
-  <strong>开源免费的闲鱼自动回复、闲鱼自动发货、多账号在线聊天与飞书消息提醒桌面工具</strong>
+  <strong>开源免费 · 闲鱼拓客专属｜集闲鱼自动回复、闲鱼自动发货、多账号在线聊天与飞书消息提醒于一体</strong>
 </p>
 
 <p align="center">
-  无需安装 Docker · 无需配置 Python / Node 环境 · 仅 11MB 单文件绿色免安装 · 零 AI 接口费用
+  无需安装 Docker · 无需配置 Python / Node 环境 · 仅 11MB 单文件开箱即用 · 零 AI 接口费用
 </p>
 
 <p align="center">
   <a href="https://github.com/Fangyuan-fyyyy/xiaohuangyu-assistant/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Fangyuan-fyyyy/xiaohuangyu-assistant?label=下载%20Windows%20绿色一键版&color=111113&style=for-the-badge" alt="Download Latest Release" />
+    <img src="https://img.shields.io/github/v/release/Fangyuan-fyyyy/xiaohuangyu-assistant?label=下载%20闲鱼自动发货工具&color=111113&style=for-the-badge" alt="Download Latest Release" />
   </a>
   <a href="https://github.com/Fangyuan-fyyyy/xiaohuangyu-assistant/stargazers">
     <img src="https://img.shields.io/github/stars/Fangyuan-fyyyy/xiaohuangyu-assistant?style=for-the-badge&color=f59e0b" alt="GitHub Stars" />
