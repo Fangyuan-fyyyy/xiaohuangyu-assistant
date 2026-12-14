@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/static/logo-mark.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      /* 首帧前应用已保存的主题偏好；首次打开默认使用高定浅色模式，用户手动切深色后自动记忆。 */
+      try {
+        var pref = localStorage.getItem('xiaohuangyu.theme.v1');
+        document.documentElement.dataset.theme = pref === 'dark' ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
+    <title>小皇鱼助手 · Open Source</title>
+    <meta name="description" content="小皇鱼助手 - 开源多账号在线聊天、AI自动回复与自动发货一体化桌面工作台" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>
