@@ -1,4 +1,4 @@
-import { AlertCircle, Edit, Plus, Trash2, X } from 'lucide-react';
+import { AlertCircle, Edit, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useItemGreetings } from '../itemGreetings';
@@ -104,9 +104,23 @@ const ItemGreetingPanel: React.FC<ItemGreetingPanelProps> = ({ accountID, librar
                 <input value={draft.name} onChange={/* 当前回调更新规则名称。 */ event => greetings.setDraft({ ...draft, name: event.target.value })} className="w-full ios-input px-4 py-3 rounded-xl" placeholder="例如：手机类商品欢迎语" />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">适用商品</label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="block text-sm font-bold text-gray-700">适用商品</label>
+                  {draft.cookie_id && (
+                    <button
+                      type="button"
+                      onClick={() => void greetings.syncDraftItems(draft.cookie_id)}
+                      disabled={greetings.syncingItems}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink hover:text-black disabled:opacity-50 px-2 py-0.5 rounded-md bg-gray-100 hover:bg-gray-200 transition-colors"
+                      title="从闲鱼拉取该账号的在售商品"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${greetings.syncingItems ? 'animate-spin' : ''}`} />
+                      {greetings.syncingItems ? '同步中…' : '同步该账号商品'}
+                    </button>
+                  )}
+                </div>
                 <ItemMultiSelect options={greetings.draftItems} value={draft.item_ids} onChange={/* 当前回调更新商品集合。 */ itemIDs => greetings.setDraft({ ...draft, item_ids: itemIDs })} placeholder="选择需要首次回复的商品" />
-                <p className="mt-2 text-xs text-gray-400">同一账号下，一个商品只能属于一条首次回复规则。</p>
+                <p className="mt-2 text-xs text-gray-400">同一账号下，一个商品只能属于一条首次回复规则；如果列表为空，点右上角「同步该账号商品」即可拉取。</p>
               </div>
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-2">回复内容</label>

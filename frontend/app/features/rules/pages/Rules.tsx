@@ -97,6 +97,8 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
   } = rulesData;
 
   // ruleActions 规则 feature 提供弹窗状态、编辑草稿和所有保存删除动作。
+  const [syncingItems, setSyncingItems] = useState(false);
+
   const ruleActions = useRuleActions({
     selectedAccountId,
     setSelectedAccountId,
@@ -125,6 +127,31 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
     handleDeleteReply, toast, showReplyToast, openDefaultReplyModal, handleSaveDefaultReply, handleDeleteDefaultReply,
     handleClearDefaultReplyRecords,
   } = ruleActions;
+
+  /** 一键从闲鱼同步指定账号的在售商品，解决精简版无独立商品页时下拉框无法按单品选品的问题。 */
+  const handleSyncAccountItems = async (cookieID: string): Promise<void> => {
+    if (!cookieID || syncingItems) return;
+    setSyncingItems(true);
+    try {
+      const res = await fetch('/api/v1/items/get-all-from-account', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cookie_id: cookieID }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || '同步商品失败，请确认账号在线');
+      }
+      await loadReferenceData();
+      const count = typeof data?.saved_count === 'number' ? data.saved_count : typeof data?.total === 'number' ? data.total : null;
+      showReplyToast('success', count !== null ? `已同步 ${count} 个在售商品` : '已同步该账号在售商品');
+    } catch (err) {
+      showReplyToast('error', err instanceof Error ? err.message : '同步商品失败');
+    } finally {
+      setSyncingItems(false);
+    }
+  };
 
   useEffect(/* 当前回调同步 React 副作用和资源生命周期。 */ () => {
 	// timer 定时器。
@@ -829,7 +856,19 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
                         </select>
                       </div>
                       <div>
-                        <label className="block text-sm font-bold text-gray-700 mb-2">关联商品</label>
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <label className="block text-sm font-bold text-gray-700">关联商品</label>
+                          <button
+                            type="button"
+                            disabled={!editingAutomationRule.cookie_id || syncingItems}
+                            onClick={() => void handleSyncAccountItems(editingAutomationRule.cookie_id || '')}
+                            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[11.5px] font-semibold text-ink transition hover:bg-surface-subtle active:scale-95 disabled:opacity-40"
+                            title="从闲鱼同步该账号当前在售商品，即可按单个商品分别配置不同发货内容"
+                          >
+                            <RefreshCw className={`h-3 w-3 ${syncingItems ? 'animate-spin' : ''}`} />
+                            {syncingItems ? '同步中…' : '同步该账号商品'}
+                          </button>
+                        </div>
                         <select
                           value={editingAutomationRule.item_id || ''}
                           onChange={/* 当前回调处理用户交互或异步状态变化。 */ event => handleAutomationItemChange(event.target.value)}
@@ -840,6 +879,11 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
                             <option key={`${item.cookie_id}-${item.item_id}`} value={item.item_id}>{item.item_title || item.item_id}</option>
                           ))}
                         </select>
+                        {modalAccountItems.length === 0 && editingAutomationRule.cookie_id && (
+                          <p className="mt-1.5 text-[11.5px] text-muted">
+                            如需按单个商品分别发不同内容，先点右上角「同步该账号商品」即可选择具体宝贝。
+                          </p>
+                        )}
                       </div>
                     </div>
 

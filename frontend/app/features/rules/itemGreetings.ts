@@ -57,6 +57,8 @@ export const useItemGreetings = (accountID: string) => {
   const [draft, setDraft] = useState<ItemGreetingRule | null>(null);
   // draftItems 是草稿所属账号的商品候选。
   const [draftItems, setDraftItems] = useState<Item[]>([]);
+  // syncingItems 表示正在向闲鱼实时拉取该账号的在售商品。
+  const [syncingItems, setSyncingItems] = useState(false);
   // submitState 阻断重复提交并记录最近结果。
   const [submitState, setSubmitState] = useState<RuleSubmitState>(idleRuleSubmitState);
   // toast 是最近一次操作反馈。
@@ -133,6 +135,34 @@ export const useItemGreetings = (accountID: string) => {
     }
   }, []);
 
+  // syncDraftItems 向闲鱼实时同步指定账号的在售商品，并刷新候选列表。
+  const syncDraftItems = useCallback(async (cookieID: string) => {
+    if (!cookieID || syncingItems) return;
+    setSyncingItems(true);
+    try {
+      const res = await fetch('/api/v1/items/get-all-from-account', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cookie_id: cookieID, page_size: 20 }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || '同步商品失败，请确认账号在线');
+      }
+      await loadDraftItems(cookieID);
+      const count = typeof data?.saved_count === 'number' ? data.saved_count : typeof data?.total_count === 'number' ? data.total_count : typeof data?.total === 'number' ? data.total : null;
+      setToast({
+        type: 'success',
+        text: count !== null ? `已同步 ${count} 个在售商品` : '已同步该账号在售商品',
+      });
+    } catch (error) {
+      setToast({ type: 'error', text: error instanceof Error ? error.message : '同步商品失败，请确认账号在线' });
+    } finally {
+      setSyncingItems(false);
+    }
+  }, [loadDraftItems, syncingItems]);
+
   // openCreate 为指定账号打开空白草稿。
   const openCreate = useCallback(/* 当前回调打开新建编辑器并加载商品候选。 */ (cookieID: string) => {
     setDraft(emptyItemGreetingDraft(cookieID));
@@ -203,5 +233,5 @@ export const useItemGreetings = (accountID: string) => {
   // dismissToast 清除提示。
   const dismissToast = useCallback(/* 当前回调清除提示。 */ () => setToast(null), []);
 
-  return { rules, loading, loadError, draft, setDraft, draftItems, submitState, toast, dismissToast, reload, openCreate, openEdit, closeEditor, save, remove, toggle, clearRecords };
+  return { rules, loading, loadError, draft, setDraft, draftItems, syncingItems, syncDraftItems, submitState, toast, dismissToast, reload, openCreate, openEdit, closeEditor, save, remove, toggle, clearRecords };
 };
