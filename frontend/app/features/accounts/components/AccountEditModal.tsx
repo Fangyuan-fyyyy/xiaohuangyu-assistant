@@ -1,4 +1,4 @@
-import { Bell,Check,Clock,Eye,EyeOff,Globe,Key,Loader2,X } from 'lucide-react';
+import { Bell,Check,Clock,Globe,Key,Loader2,X } from 'lucide-react';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import type { NotificationChannel } from '../api';
@@ -10,7 +10,6 @@ import { notificationChannelTypeLabel,type ConsignProofMode,type ManualTakeoverS
 import { ConsignProofSettings } from './ConsignProofSettings';
 import { ManualTakeoverSettings } from './ManualTakeoverSettings';
 import { ReplyMergeSettings } from './ReplyMergeSettings';
-import { SquareQRCode } from './SquareQRCode';
 
 // AccountEditModal 负责账号备注、暂停、登录信息和通知绑定的编辑界面。
 export const AccountEditModal: React.FC<AccountEditModalProps> = ({
@@ -23,9 +22,6 @@ export const AccountEditModal: React.FC<AccountEditModalProps> = ({
   onRestartPause,
   longLogin,
   onToggleLongLogin,
-  passwordLoginView,
-  onPasswordLogin,
-  onCancelPasswordLogin,
   notifChannels,
   selectedChannelIds,
   bindingsLoaded,
@@ -82,26 +78,6 @@ export const AccountEditModal: React.FC<AccountEditModalProps> = ({
   const handleRestartPause = () => void onRestartPause();
   // handleLongLoginToggle 切换闲鱼官方长登录设置。
   const handleLongLoginToggle = () => void onToggleLongLogin();
-  // handleUsernameChange 更新密码登录用户名。
-  const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => updateField('username', event.target.value);
-  // handlePasswordChange 更新密码并清除待清空标记。
-  const handlePasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => setEditForm(
-    // current 是密码输入前的最新编辑表单。
-    current => ({ ...current, login_password: event.target.value, clear_password: false }),
-  );
-  // handlePasswordVisibilityToggle 切换密码明文显示状态。
-  const handlePasswordVisibilityToggle = () => updateField('showLoginPassword', !editForm.showLoginPassword);
-  // handleClearPasswordChange 更新密码清空选项。
-  const handleClearPasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => setEditForm(
-    // current 是勾选清空密码前的最新编辑表单。
-    current => ({ ...current, clear_password: event.target.checked, login_password: event.target.checked ? '' : current.login_password }),
-  );
-  // handleShowBrowserToggle 切换密码登录时是否展示浏览器。
-  const handleShowBrowserToggle = () => updateField('show_browser', !editForm.show_browser);
-  // handleCancelPasswordLogin 取消正在执行的密码登录。
-  const handleCancelPasswordLogin = () => void onCancelPasswordLogin();
-  // handlePasswordLogin 启动密码登录刷新授权。
-  const handlePasswordLogin = () => void onPasswordLogin();
   // handleRetryBindings 重新加载当前账号的通知绑定。
   const handleRetryBindings = () => void onRetryBindings();
   // handleChannelClick 切换通知渠道并标记绑定表单已修改。
@@ -325,70 +301,6 @@ export const AccountEditModal: React.FC<AccountEditModalProps> = ({
                 >
                   <span className={`absolute left-1 top-1 h-6 w-6 rounded-full bg-on-accent shadow-md transition-transform ${longLogin.enabled ? 'translate-x-6' : 'translate-x-0'}`} />
                 </button>
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">用户名</label>
-                <input type="text" value={editForm.username} onChange={handleUsernameChange} placeholder="闲鱼账号/手机号" className="w-full ios-input px-4 py-3 rounded-xl" />
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">登录密码</label>
-                <div className="relative">
-                  <input
-                    type={editForm.showLoginPassword ? 'text' : 'password'}
-                    value={editForm.login_password}
-                    onChange={handlePasswordChange}
-                    placeholder="用于自动登录"
-                    className="w-full ios-input px-4 py-3 rounded-xl pr-12"
-                  />
-                  <button type="button" onClick={handlePasswordVisibilityToggle} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                    {editForm.showLoginPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  </button>
-                </div>
-                <label className="mt-3 flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={editForm.clear_password}
-                    onChange={handleClearPasswordChange}
-                    className="w-4 h-4 accent-brand"
-                  />
-                  <span className="text-sm font-bold text-gray-700">清空已保存密码</span>
-                </label>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-bold text-gray-900">登录时显示浏览器</div>
-                  <div className="text-xs text-gray-500">调试时可开启查看登录过程</div>
-                </div>
-                <button type="button" onClick={handleShowBrowserToggle} className={`w-14 h-8 rounded-full transition-colors duration-300 relative ${editForm.show_browser ? 'bg-brand' : 'bg-gray-300'}`}>
-                  <span className={`absolute left-1 top-1 w-6 h-6 bg-on-accent rounded-full shadow-md transition-transform duration-300 ${editForm.show_browser ? 'translate-x-6' : 'translate-x-0'}`} />
-                </button>
-              </div>
-
-              <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div>
-                    <div className="font-bold text-blue-950">立即执行账号密码登录</div>
-                    <div className="text-xs text-blue-700 mt-1">需要在上方重新输入本次登录密码；成功后后端会更新 Cookie 和保存的登录信息。</div>
-                  </div>
-                  {(passwordLoginView.status === 'processing' || passwordLoginView.status === 'verification_required') ? (
-                    <button type="button" onClick={handleCancelPasswordLogin} className="px-4 py-2 rounded-xl bg-white text-red-600 font-bold text-sm border border-red-100">取消登录</button>
-                  ) : (
-                    <button type="button" onClick={handlePasswordLogin} className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-sm whitespace-nowrap">密码登录刷新授权</button>
-                  )}
-                </div>
-                {passwordLoginView.message && (
-                  <div className={`text-sm font-medium ${passwordLoginView.status === 'failed' ? 'text-red-700' : passwordLoginView.status === 'success' ? 'text-green-700' : 'text-blue-800'}`}>{passwordLoginView.message}</div>
-                )}
-                {passwordLoginView.status === 'verification_required' && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900">
-                    <div className="font-extrabold">账号已触发平台风控，需要完成人脸识别</div>
-                    <div className="text-xs mt-1 leading-5">请在闲鱼 App 或已打开的登录浏览器中按提示完成验证。本页面不会提供可直接打开的风控链接。</div>
-                    {passwordLoginView.qrCodeUrl && <div className="mt-3 aspect-square w-48 overflow-hidden rounded-xl border bg-white"><SquareQRCode src={passwordLoginView.qrCodeUrl} alt="密码登录风控二维码" className="p-2" /></div>}
-                  </div>
-                )}
               </div>
             </div>
           </div>

@@ -10,7 +10,6 @@ Edit,
 Gift,
 Layers3,
 MessageCircle,
-Network,
 Plus,
 RefreshCw,
 Save,
@@ -303,7 +302,6 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
           { id: 'reply' as const, label: '关键词回复', icon: MessageCircle },
           { id: 'default' as const, label: '账号默认回复', icon: Bot },
           { id: 'greeting' as const, label: '商品首次回复', icon: Gift },
-          { id: 'agent' as const, label: 'Agent 回复', icon: Network },
           { id: 'logs' as const, label: '规则日志', icon: ScrollText },
         ].map(/* 当前回调处理用户交互或异步状态变化。 */ tab => {
           // Icon 渲染Icon React 组件。
