@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"xianyu-go/internal/db"
 )
@@ -121,21 +122,31 @@ func (m ruleMatcher) match(ctx context.Context, task Task) ([]db.AutomationRule,
 // actionPlanner 用于本次流程后续判断的动作Planner
 type actionPlanner struct{}
 
-// ruleAllowsAllItems 判断规则是否明确授权账号级付款发货动作适用于全部商品。
-// 只有账号级 order_paid 规则的 JSON 布尔值为 true 时才返回 true，避免把商品级或旧规则误当通配规则。
+// ruleAllowsAllItems 判断规则是否允许空规格动作匹配任意订单规格。
+// 账号级全店规则（allow_all_items=true）及分组多选规则（非空 item_ids）均允许空规格动作生效。
 func ruleAllowsAllItems(rule db.AutomationRule, triggerType string) bool {
 	if triggerType != TriggerOrderPaid || rule.TriggerType != TriggerOrderPaid || rule.ItemID != "" {
 		return false
 	}
-	// scope 保存规则中由用户明确确认的全商品适用范围。
+	// scope 保存规则中由用户明确确认的适用范围。
 	var scope struct {
 		// AllowAllItems 表示账号级发货内容是否经过用户确认可用于全部商品。
 		AllowAllItems bool `json:"allow_all_items"`
+		// ItemIDs 表示分组多选商品集合。
+		ItemIDs []string `json:"item_ids"`
 	}
 	if json.Unmarshal([]byte(rule.ConfigJSON), &scope) != nil {
 		return false
 	}
-	return scope.AllowAllItems
+	if scope.AllowAllItems {
+		return true
+	}
+	for _, id := range scope.ItemIDs {
+		if strings.TrimSpace(id) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // isDeliveryAction 判断动作是否会产生订单发货消息。

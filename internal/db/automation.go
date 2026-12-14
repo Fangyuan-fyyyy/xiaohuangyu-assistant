@@ -266,17 +266,22 @@ SELECT r.trigger_type, COUNT(*)
 	return counts, rows.Err()
 }
 
-// Match 查询某事件可触发的规则。商品级规则存在时只返回商品级规则；
-// 没有商品级规则时才回退到账号级规则；付款发货还要求账号级规则显式确认适用于全部商品。
-// ctx 控制查询取消，cookieID、itemID 和 triggerType 限定范围；返回最高优先级的安全候选和数据库错误。
+// Match 查询某事件可触发的规则。
+// 优先级：单品专属规则（item_id 精确匹配） > 分组指定商品规则（config_json.item_ids 包含） > 全店通用规则（自动跳过 exclude_item_ids）；
+// 付款发货的全店通用规则还要求显式确认适用于全部商品（allow_all_items=true）。
 func (a *AutomationRules) Match(ctx context.Context, cookieID, itemID, triggerType string) ([]AutomationRule, error) {
-	// out、err 保存按账号和商品隔离的候选及查询错误。
-	out, err := a.matchScope(ctx, cookieID, itemID, triggerType)
-	if err != nil || len(out) > 0 || itemID == "" {
-		return highestPriorityRule(confirmedDeliveryRules(out, triggerType)), err
+	if itemID != "" {
+		// out、err 保存按账号和单品精确隔离的候选及查询错误。
+		out, err := a.matchScope(ctx, cookieID, itemID, triggerType)
+		if err != nil || len(out) > 0 {
+			return highestPriorityRule(confirmedDeliveryRules(out, triggerType)), err
+		}
 	}
-	out, err = a.matchScope(ctx, cookieID, "", triggerType)
-	return highestPriorityRule(confirmedDeliveryRules(out, triggerType)), err
+	out, err := a.matchScope(ctx, cookieID, "", triggerType)
+	if err != nil {
+		return nil, err
+	}
+	return highestPriorityRule(matchAccountScopeRules(out, itemID, triggerType)), nil
 }
 
 // highestPriorityRule 封装highest优先级规则业务协调。

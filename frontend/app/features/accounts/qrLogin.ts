@@ -154,8 +154,9 @@ export const useAccountQRCodeLogin = ({ onLoginSuccess }: AccountQRCodeLoginOpti
 		  // completeController 控制当前二维码授权结果持久化；新流程会主动中止它。
 		  const completeController = new AbortController();
 		  qrCompleteAbortRef.current = completeController;
+        let syncedAccountId = '';
         try {
-			await completeAndPersistQRSession(sessionId, targetAccount, { signal: completeController.signal });
+			syncedAccountId = await completeAndPersistQRSession(sessionId, targetAccount, { signal: completeController.signal });
 			if (!qrRequestGateRef.current?.isCurrent(requestGeneration) || completeController.signal.aborted) return;
         } catch (/* error 表示二维码授权结果持久化错误。 */ error) {
 			if (!qrRequestGateRef.current?.isCurrent(requestGeneration) || completeController.signal.aborted) return;
@@ -166,6 +167,15 @@ export const useAccountQRCodeLogin = ({ onLoginSuccess }: AccountQRCodeLoginOpti
 			if (qrCompleteAbortRef.current === completeController) qrCompleteAbortRef.current = null;
         }
 		  if (!qrRequestGateRef.current?.isCurrent(requestGeneration) || completeController.signal.aborted) return;
+        if (syncedAccountId) {
+          // 扫码登录成功后静默后台拉取一次该账号的在售商品，让新建发货规则时直接有商品可选。
+          void fetch('/api/v1/items/get-all-from-account', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cookie_id: syncedAccountId, page_size: 20 }),
+          }).catch(() => undefined);
+        }
         setQrStatus('success');
 		  scheduleQRModalClose(requestGeneration);
       },

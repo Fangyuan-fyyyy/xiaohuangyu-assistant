@@ -29,13 +29,14 @@ import TemplateVariantEditor from '../components/TemplateVariantEditor';
 import ReplyRuleEditor from '../components/ReplyRuleEditor';
 import AgentReplyPanel from '../components/AgentReplyPanel';
 import ItemGreetingPanel from '../components/ItemGreetingPanel';
+import ItemMultiSelect from '../components/ItemMultiSelect';
 import SearchableSelect from '../../../../shared/ui/SearchableSelect';
 import { useRulesData } from '../hooks';
 import { filterAutomationIssues } from '../issueState';
 import { useRuleActions } from '../ruleActions';
 import type { AutomationTriggerType,ReplyRule,RulesProps,RulesTab } from '../types';
 import type { CreatedCard } from '../../../../shared/ui/cardCreate';
-import { accentClasses,accountLabel,actionSummary,adjustPriceTarget,buildReviewConfig,canUseCreatedCard,reviewLookbackHours,cardActionsForTrigger,isDeliveryCardReady,needsAllItemsConfirmation,statusPill,triggerMeta,triggerOrder,variantPatchForCreatedCard,withAllItemsConfirmation } from '../utils';
+import { accentClasses,accountLabel,actionSummary,adjustPriceTarget,buildReviewConfig,canUseCreatedCard,defaultRuleName,reviewLookbackHours,cardActionsForTrigger,isDeliveryCardReady,needsAllItemsConfirmation,ruleExcludeItemIDs,ruleGroupItemIDs,ruleSelectedItemIDs,shouldReplaceGeneratedName,statusPill,triggerMeta,triggerOrder,variantPatchForCreatedCard,withAllItemsConfirmation,withRuleScopeConfig } from '../utils';
 import { ImageSourceField } from '../../../../shared/ui/ImageSourceField';
 import { PageHeader } from '../../../../shared/ui/PageHeader';
 
@@ -122,11 +123,84 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
     editingAutomationRule, setEditingAutomationRule,
     editingReplyRule, setEditingReplyRule, defaultForm, setDefaultForm, selectedRuleItem, isMultiSpecRule, currentTrigger,
     currentMeta, reviewConfig, displayVariants, openAutomationRule, openNewAutomationRule, handleTriggerChange,
-    handleAutomationItemChange, updateVariant, updateAdjustPriceTarget, updateAdjustPriceNotifyText, appendDeliveryContent, handleSaveAutomationRule, handleDeleteAutomation,
+    updateVariant, updateAdjustPriceTarget, updateAdjustPriceNotifyText, appendDeliveryContent, handleSaveAutomationRule, handleDeleteAutomation,
     handleToggleAutomation, handleResolveRunIssue, handleResolveDeferredIssue, handleAddReplyRule, handleSaveReplyRule,
     handleDeleteReply, toast, showReplyToast, openDefaultReplyModal, handleSaveDefaultReply, handleDeleteDefaultReply,
     handleClearDefaultReplyRecords,
   } = ruleActions;
+
+  // scopeMode 控制自动化规则弹窗中的生效范围模式：全店（可排除）或指定商品（单品/分组多选）。
+  const [scopeMode, setScopeMode] = useState<'all' | 'specific'>('all');
+
+  useEffect(() => {
+    if (!showAutomationModal || !editingAutomationRule) return;
+    const hasSpecific = Boolean(editingAutomationRule.item_id?.trim()) || ruleGroupItemIDs(editingAutomationRule).length > 0;
+    setScopeMode(hasSpecific ? 'specific' : 'all');
+  }, [showAutomationModal, editingAutomationRule?.id]);
+
+  /** 切换全店模式 / 指定商品模式。 */
+  const handleSwitchScopeMode = (mode: 'all' | 'specific') => {
+    if (!editingAutomationRule) return;
+    setScopeMode(mode);
+    if (mode === 'all') {
+      setEditingAutomationRule({
+        ...editingAutomationRule,
+        item_id: '',
+        item_title: '',
+        item_keyword: '',
+        config_json: withRuleScopeConfig(editingAutomationRule.config_json, {
+          allowAll: currentTrigger === 'order_paid' ? true : undefined,
+          itemIDs: [],
+        }),
+        name: shouldReplaceGeneratedName(editingAutomationRule.name) ? defaultRuleName(currentTrigger, '') : editingAutomationRule.name,
+      });
+    } else {
+      setEditingAutomationRule({
+        ...editingAutomationRule,
+        config_json: withRuleScopeConfig(editingAutomationRule.config_json, {
+          allowAll: false,
+          excludeItemIDs: [],
+        }),
+      });
+    }
+  };
+
+  /** 指定商品多选变更：选 1 个时落到 item_id（完整兼容多规格），选 2+ 个时落到 config_json.item_ids 分组规则。 */
+  const handleScopeSelectedItemsChange = (selectedIDs: string[]) => {
+    if (!editingAutomationRule) return;
+    const accountID = editingAutomationRule.cookie_id || selectedAccountId;
+    if (selectedIDs.length === 1) {
+      const onlyID = selectedIDs[0];
+      const item = items.find(candidate => candidate.cookie_id === accountID && candidate.item_id === onlyID);
+      const label = item?.item_title || onlyID;
+      setEditingAutomationRule({
+        ...editingAutomationRule,
+        item_id: onlyID,
+        item_title: item?.item_title || '',
+        item_keyword: label,
+        config_json: withRuleScopeConfig(editingAutomationRule.config_json, {
+          allowAll: false,
+          itemIDs: [],
+          excludeItemIDs: [],
+        }),
+        name: shouldReplaceGeneratedName(editingAutomationRule.name) ? defaultRuleName(currentTrigger, label) : editingAutomationRule.name,
+      });
+      return;
+    }
+    const label = selectedIDs.length > 1 ? `${selectedIDs.length} 个商品分组` : '';
+    setEditingAutomationRule({
+      ...editingAutomationRule,
+      item_id: '',
+      item_title: '',
+      item_keyword: label,
+      config_json: withRuleScopeConfig(editingAutomationRule.config_json, {
+        allowAll: false,
+        itemIDs: selectedIDs,
+        excludeItemIDs: [],
+      }),
+      name: shouldReplaceGeneratedName(editingAutomationRule.name) ? defaultRuleName(currentTrigger, label) : editingAutomationRule.name,
+    });
+  };
 
   /** 一键从闲鱼同步指定账号的在售商品，解决精简版无独立商品页时下拉框无法按单品选品的问题。 */
   const handleSyncAccountItems = async (cookieID: string): Promise<void> => {
@@ -514,7 +588,15 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
                           </div>
                           <div className="flex flex-wrap gap-2 text-xs font-bold">
                             <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600">{meta.label}</span>
-                            <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600">{rule.item_title || rule.item_id || '账号级规则'}</span>
+                            <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600">
+                              {rule.item_id
+                                ? (rule.item_title || rule.item_id)
+                                : ruleGroupItemIDs(rule).length > 0
+                                  ? `分组 · ${ruleGroupItemIDs(rule).length} 个商品`
+                                  : ruleExcludeItemIDs(rule).length > 0
+                                    ? `全店商品（已排除 ${ruleExcludeItemIDs(rule).length} 个）`
+                                    : '全店商品'}
+                            </span>
                             {needsAllItemsConfirmation(rule) && <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800">需确认适用于全部商品 · 暂不发货</span>}
                             <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700">{actionSummary(rule)}</span>
                           </div>
@@ -842,7 +924,11 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
                           onChange={/* 当前回调处理用户交互或异步状态变化。 */ event => setEditingAutomationRule({
                             ...editingAutomationRule,
                             cookie_id: event.target.value,
-                            config_json: withAllItemsConfirmation(editingAutomationRule.config_json, false),
+                            config_json: withRuleScopeConfig(editingAutomationRule.config_json, {
+                              allowAll: scopeMode === 'all' && currentTrigger === 'order_paid',
+                              itemIDs: [],
+                              excludeItemIDs: [],
+                            }),
                             item_id: '',
                             item_title: '',
                             item_keyword: '',
@@ -857,35 +943,75 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
                       </div>
                       <div>
                         <div className="mb-2 flex items-center justify-between gap-2">
-                          <label className="block text-sm font-bold text-gray-700">关联商品</label>
+                          <label className="block text-sm font-bold text-gray-700">适用商品范围</label>
                           <button
                             type="button"
                             disabled={!editingAutomationRule.cookie_id || syncingItems}
                             onClick={() => void handleSyncAccountItems(editingAutomationRule.cookie_id || '')}
                             className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[11.5px] font-semibold text-ink transition hover:bg-surface-subtle active:scale-95 disabled:opacity-40"
-                            title="从闲鱼同步该账号当前在售商品，即可按单个商品分别配置不同发货内容"
+                            title="从闲鱼实时拉取该账号当前在售商品"
                           >
                             <RefreshCw className={`h-3 w-3 ${syncingItems ? 'animate-spin' : ''}`} />
                             {syncingItems ? '同步中…' : '同步该账号商品'}
                           </button>
                         </div>
-                        <select
-                          value={editingAutomationRule.item_id || ''}
-                          onChange={/* 当前回调处理用户交互或异步状态变化。 */ event => handleAutomationItemChange(event.target.value)}
-                          className="w-full ios-input px-4 py-3 rounded-xl"
-                        >
-                          <option value="">账号级规则（不限定商品）</option>
-                          {modalAccountItems.map(/* 当前回调处理集合中的单个元素。 */ item => (
-                            <option key={`${item.cookie_id}-${item.item_id}`} value={item.item_id}>{item.item_title || item.item_id}</option>
-                          ))}
-                        </select>
-                        {modalAccountItems.length === 0 && editingAutomationRule.cookie_id && (
-                          <p className="mt-1.5 text-[11.5px] text-muted">
-                            如需按单个商品分别发不同内容，先点右上角「同步该账号商品」即可选择具体宝贝。
-                          </p>
-                        )}
+                        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-gray-100 p-1">
+                          <button
+                            type="button"
+                            onClick={() => handleSwitchScopeMode('all')}
+                            className={`rounded-lg px-3 py-2 text-xs font-bold transition-all ${
+                              scopeMode === 'all'
+                                ? 'bg-brand text-white shadow-sm'
+                                : 'text-gray-600 hover:text-ink'
+                            }`}
+                          >
+                            全店商品（可排除）
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSwitchScopeMode('specific')}
+                            className={`rounded-lg px-3 py-2 text-xs font-bold transition-all ${
+                              scopeMode === 'specific'
+                                ? 'bg-brand text-white shadow-sm'
+                                : 'text-gray-600 hover:text-ink'
+                            }`}
+                          >
+                            指定商品（单品/分组）
+                          </button>
+                        </div>
                       </div>
                     </div>
+
+                    {scopeMode === 'specific' ? (
+                      <div className="mt-4">
+                        <label className="block text-xs font-bold text-gray-600 mb-2">
+                          选择生效商品（选 1 个 = 单品专属，选多个 = 一组商品共用本规则，优先级高于全店规则）
+                        </label>
+                        <ItemMultiSelect
+                          options={modalAccountItems}
+                          value={ruleSelectedItemIDs(editingAutomationRule)}
+                          onChange={handleScopeSelectedItemsChange}
+                          disabled={!editingAutomationRule.cookie_id}
+                          placeholder={modalAccountItems.length === 0 ? '暂无已同步商品，请先点右上角「同步该账号商品」' : '搜索并勾选 1 个或多个商品'}
+                        />
+                      </div>
+                    ) : (
+                      <div className="mt-4">
+                        <label className="block text-xs font-bold text-gray-600 mb-2">
+                          排除不自动发货的商品（可选，如实物/旧家电/需人工确认的宝贝）
+                        </label>
+                        <ItemMultiSelect
+                          options={modalAccountItems}
+                          value={ruleExcludeItemIDs(editingAutomationRule)}
+                          onChange={excludeIDs => setEditingAutomationRule({
+                            ...editingAutomationRule,
+                            config_json: withRuleScopeConfig(editingAutomationRule.config_json, { excludeItemIDs: excludeIDs }),
+                          })}
+                          disabled={!editingAutomationRule.cookie_id}
+                          placeholder="不排除任何商品（全店所有在售商品均按本规则执行）"
+                        />
+                      </div>
+                    )}
 
                     {selectedRuleItem && currentTrigger !== 'review_missing_timeout' && currentTrigger !== 'order_created' && (
                       <div className="mt-4 rounded-2xl bg-gray-50 border border-gray-100 p-4">
@@ -903,7 +1029,7 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
                     )}
                   </section>
 
-                  {currentTrigger === 'order_paid' && !editingAutomationRule.item_id ? (
+                  {currentTrigger === 'order_paid' && scopeMode === 'all' ? (
                     <AllItemsConfirmation
                       confirmed={reviewConfig.allow_all_items === true}
                       onChange={
@@ -1197,7 +1323,16 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
               <button onClick={/* 当前回调处理用户交互或异步状态变化。 */ () => setShowAutomationModal(false)} className="flex-1 px-6 py-3 rounded-2xl font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">
                 取消
               </button>
-              <button onClick={handleSaveAutomationRule} className="flex-1 ios-btn-primary px-6 py-3 rounded-2xl font-bold flex items-center justify-center gap-2">
+              <button
+                onClick={() => {
+                  if (scopeMode === 'specific' && ruleSelectedItemIDs(editingAutomationRule).length === 0) {
+                    showReplyToast('error', '指定商品模式下请至少勾选 1 个商品（如需全店生效请切换回「全店商品」）');
+                    return;
+                  }
+                  void handleSaveAutomationRule();
+                }}
+                className="flex-1 ios-btn-primary px-6 py-3 rounded-2xl font-bold flex items-center justify-center gap-2"
+              >
                 <Save className="w-4 h-4" />
                 保存自动化规则
               </button>

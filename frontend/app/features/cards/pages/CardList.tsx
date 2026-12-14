@@ -1,6 +1,7 @@
-import { ClipboardList,Copy,Edit,Package,Plus,Save,Search,SlidersHorizontal,Trash2,Upload,X } from 'lucide-react';
+import { ClipboardList,Copy,Edit,FileStack,Package,Plus,Save,Search,SlidersHorizontal,Trash2,Upload,X } from 'lucide-react';
 import React from 'react';
 import { createPortal } from 'react-dom';
+import DeliveryTemplates from '../../delivery-templates/pages/DeliveryTemplates';
 import { Card, testCardAPI } from '../api';
 import { APIRequestBuilder } from '../components/APIRequestBuilder';
 import { apiConfigFromEditForm, updateAPIEditForm } from '../editConfig';
@@ -48,28 +49,62 @@ const CardList: React.FC<CardListProps> = ({ libraryImageChooser }) => {
   const batchState = useCardBatchActions({ dataCards, loadCards });
   // stockCard 是正在查看库存记录的卡密组；为空表示弹窗关闭，属于页面瞬时 UI 状态。
   const [stockCard, setStockCard] = React.useState<Card | null>(null);
+  // activeSection 切换「卡密与资料库存」和「多段发货模板」两个子视图，不额外增加左侧导航菜单。
+  const [activeSection, setActiveSection] = React.useState<'cards' | 'templates'>('cards');
 
   return (
-    <div className="min-w-0 space-y-8 animate-fade-in">
-      <PageHeader title="发货库存" description="集中管理自动发货的网盘链接、文本话术、卡密与图片资源。">
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={batchState.openBatchModal}
-            className="ios-btn-secondary px-4 py-2.5 rounded-[10px] text-sm flex items-center gap-2"
-          >
-            <Upload className="w-4 h-4" />
-            批量导入
-          </button>
-          <button
-            onClick={/* 当前回调处理用户交互或异步状态变化。 */ () => setShowAddModal(true)}
-            className="ios-btn-primary flex items-center gap-2 px-5 py-2.5 rounded-[10px] text-sm"
-          >
-            <Plus className="w-4 h-4" />
-            添加发货库存
-          </button>
-        </div>
+    <div className="min-w-0 space-y-6 animate-fade-in">
+      <PageHeader title="发货库存" description="集中管理自动发货的网盘链接、文本话术、卡密库存与可复用多段发货模板。">
+        {activeSection === 'cards' ? (
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={batchState.openBatchModal}
+              className="ios-btn-secondary px-4 py-2.5 rounded-[10px] text-sm flex items-center gap-2"
+            >
+              <Upload className="w-4 h-4" />
+              批量导入
+            </button>
+            <button
+              onClick={/* 当前回调处理用户交互或异步状态变化。 */ () => setShowAddModal(true)}
+              className="ios-btn-primary flex items-center gap-2 px-5 py-2.5 rounded-[10px] text-sm"
+            >
+              <Plus className="w-4 h-4" />
+              添加发货库存
+            </button>
+          </div>
+        ) : null}
       </PageHeader>
 
+      <div className="flex flex-wrap gap-2 p-2 bg-gray-100/60 rounded-2xl w-fit">
+        <button
+          type="button"
+          onClick={() => setActiveSection('cards')}
+          className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+            activeSection === 'cards'
+              ? 'bg-brand text-white shadow-md'
+              : 'bg-white text-gray-600 hover:text-ink hover:bg-gray-50'
+          }`}
+        >
+          <Package className="w-4 h-4" />
+          卡密与资料库存
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('templates')}
+          className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+            activeSection === 'templates'
+              ? 'bg-brand text-white shadow-md'
+              : 'bg-white text-gray-600 hover:text-ink hover:bg-gray-50'
+          }`}
+        >
+          <FileStack className="w-4 h-4" />
+          多段发货模板
+        </button>
+      </div>
+
+      {activeSection === 'templates' ? (
+        <DeliveryTemplates libraryImageChooser={libraryImageChooser} embedded />
+      ) : (
       <div className="ios-card overflow-hidden bg-surface">
         <div className="flex flex-col gap-3 border-b border-gray-50 bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-1 flex-col gap-3 sm:flex-row">
@@ -235,6 +270,7 @@ const CardList: React.FC<CardListProps> = ({ libraryImageChooser }) => {
           </div>
         )}
       </div>
+      )}
 
       {/* 库存记录弹窗：按卡密组 key 挂载，切换卡密组会重置筛选并取消旧请求 */}
       {stockCard && <CardStockDialog key={stockCard.id} card={stockCard} onClose={/* 关闭弹窗并丢弃卡密明文。 */ () => setStockCard(null)} />}

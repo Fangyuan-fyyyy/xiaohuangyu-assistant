@@ -248,13 +248,63 @@ export const accountLabel = (account?: AccountDetail) => account?.nickname || ac
 // boolFlag 兼容后端可能返回的布尔、数字和字符串标志值。
 export const boolFlag = (value: unknown): boolean => value === true || value === 1 || value === '1';
 
+const normalizeItemIDList = (raw: unknown): string[] => {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const v of raw) {
+    const id = typeof v === 'string' ? v.trim() : '';
+    if (id && !out.includes(id)) out.push(id);
+  }
+  return out;
+};
+
+/** ruleGroupItemIDs 读取分组批量规则绑定的商品 ID 集合。 */
+export const ruleGroupItemIDs = (rule?: Partial<ShippingRule> | null): string[] =>
+  normalizeItemIDList(parseJSONObject(rule?.config_json).item_ids);
+
+/** ruleExcludeItemIDs 读取全店规则下排除不发货的商品 ID 集合。 */
+export const ruleExcludeItemIDs = (rule?: Partial<ShippingRule> | null): string[] =>
+  normalizeItemIDList(parseJSONObject(rule?.config_json).exclude_item_ids);
+
+/** ruleSelectedItemIDs 返回规则当前绑定的所有指定商品（单品或分组）。 */
+export const ruleSelectedItemIDs = (rule?: Partial<ShippingRule> | null): string[] => {
+  if (!rule) return [];
+  if (rule.item_id && rule.item_id.trim()) return [rule.item_id.trim()];
+  return ruleGroupItemIDs(rule);
+};
+
+/** withRuleScopeConfig 统一更新规则 config_json 中的全店授权、分组商品与排除商品字段，保留其余配置。 */
+export const withRuleScopeConfig = (
+  raw: string | undefined,
+  patch: { allowAll?: boolean; itemIDs?: string[]; excludeItemIDs?: string[] },
+): string => {
+  const next: Record<string, any> = { ...parseJSONObject(raw) };
+  if (patch.allowAll !== undefined) {
+    next.allow_all_items = patch.allowAll;
+  }
+  if (patch.itemIDs !== undefined) {
+    const cleaned = normalizeItemIDList(patch.itemIDs);
+    if (cleaned.length > 0) next.item_ids = cleaned;
+    else delete next.item_ids;
+  }
+  if (patch.excludeItemIDs !== undefined) {
+    const cleaned = normalizeItemIDList(patch.excludeItemIDs);
+    if (cleaned.length > 0) next.exclude_item_ids = cleaned;
+    else delete next.exclude_item_ids;
+  }
+  return JSON.stringify(next);
+};
+
 /** withAllItemsConfirmation 将用户对全部商品发货的确认写入规则 JSON，保留其他配置；raw 为旧配置，confirmed 为明确勾选状态。 */
 export const withAllItemsConfirmation = (raw: string | undefined, confirmed: boolean): string =>
   JSON.stringify({ ...parseJSONObject(raw), allow_all_items: confirmed });
 
 /** needsAllItemsConfirmation 判断 rule 是否为尚未确认的账号级付款发货规则，用于列表提示和避免误认已启用。 */
 export const needsAllItemsConfirmation = (rule: Partial<ShippingRule>): boolean =>
-  (rule.trigger_type || 'order_paid') === 'order_paid' && !rule.item_id && parseJSONObject(rule.config_json).allow_all_items !== true;
+  (rule.trigger_type || 'order_paid') === 'order_paid' &&
+  !rule.item_id &&
+  ruleGroupItemIDs(rule).length === 0 &&
+  parseJSONObject(rule.config_json).allow_all_items !== true;
 
 // variantPatchForCreatedCard 生成把新建卡密回填到发货规格的字段补丁；variableKey 非空时回填模板变量绑定，否则回填卡密库存。
 export const variantPatchForCreatedCard = (variant: ShippingVariant, cardId: number, variableKey?: string): Partial<ShippingVariant> => {
