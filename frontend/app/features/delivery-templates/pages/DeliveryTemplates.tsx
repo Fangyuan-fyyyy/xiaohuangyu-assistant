@@ -195,7 +195,7 @@ const DeliveryTemplates: React.FC<DeliveryTemplatesProps> = ({ libraryImageChoos
                         ) : (
                           <div className="flex-1 space-y-2">
                             <textarea value={message.content} onChange={/* callback 更新当前消息正文。 */ event => updateMessageContent(index, event)} placeholder="例如：感谢购买，您的卡密是 {{cards.main}}" className="ios-input min-h-24 w-full resize-y rounded-xl bg-white px-4 py-3" />
-                            {libraryImageChooser && <ImageSourceField value={{ url: '', libraryImageId: 0 }} onChange={/* source 选中图片库图片后，整条消息改为图片消息。 */ source => { if (source.libraryImageId > 0) setMessageContent(index, imageToken(source.libraryImageId)); }} chooser={libraryImageChooser} allowUrl={false} />}
+                            <ImageSourceField value={{ url: '', libraryImageId: 0 }} onChange={/* source 上传本地图片后，整条消息改为图片消息。 */ source => { if (source.libraryImageId > 0) setMessageContent(index, imageToken(source.libraryImageId)); }} chooser={libraryImageChooser} allowUrl={false} />
                           </div>
                         )}
                         <button type="button" disabled={draft.messages.length === 1} onClick={/* callback 删除当前消息。 */ () => removeMessage(index)} aria-label={`删除第 ${index + 1} 条消息`} className="self-start rounded-lg p-2 text-red-500 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
@@ -243,7 +243,7 @@ const DeliveryTemplates: React.FC<DeliveryTemplatesProps> = ({ libraryImageChoos
 
             <div className="modal-footer flex items-center justify-end gap-3">
               <button type="button" onClick={closeEditor} className="rounded-xl bg-gray-100 px-5 py-2.5 text-sm font-bold text-gray-700 transition-colors hover:bg-gray-200">取消</button>
-              <button type="button" disabled={saving} onClick={/* callback 保存模板草稿。 */ () => void saveTemplate()} className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-sky-700 disabled:opacity-50"><Save className="h-4 w-4" />保存模板</button>
+              <button type="button" disabled={saving} onClick={/* callback 保存模板草稿。 */ () => void saveTemplate()} className="ios-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold disabled:opacity-50"><Save className="h-4 w-4" />保存模板</button>
             </div>
           </div>
         </div>,

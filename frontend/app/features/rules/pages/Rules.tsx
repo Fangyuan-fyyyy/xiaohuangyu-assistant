@@ -1134,8 +1134,8 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
                                 onChange={/* 当前回调切换卡密库存和模板两种发货模式。 */ event => updateVariant(index, { delivery_mode: event.target.value as 'card' | 'template', card_id: 0, delivery_template_id: 0, template_bindings: [] })}
                                 className="w-full ios-input px-3 py-2.5 rounded-lg"
                               >
-                                <option value="card">卡密库存</option>
-                                <option value="template">发货模板</option>
+                                <option value="card">发货内容（图片/文本/卡密）</option>
+                                <option value="template">多段发货模板</option>
                               </select>
                             </div>
                             {variant.delivery_mode === 'template' ? (
@@ -1143,15 +1143,15 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
                                 onCreateCard={CardCreateDialog ? (/* variableKey 是要回填的模板变量键。 */ variableKey => setCardTarget({ index, variableKey })) : undefined} />
                             ) : (
                               <div>
-                                <label className="block text-xs font-bold text-gray-600 mb-2">卡密库存</label>
+                                <label className="block text-xs font-bold text-gray-600 mb-2">发货内容（文本 / 图片 / 链接 / 卡密）</label>
                                 <SearchableSelect
                                   options={cards.filter(isDeliveryCardReady).map(/* card 转换为可搜索选项，仅保留主键与名称。 */ card => ({ value: card.id, label: card.name }))}
                                   value={variant.card_id}
                                   onChange={/* cardID 是用户选中的卡密库存主键，0 表示清空。 */ cardID => updateVariant(index, { card_id: cardID })}
-                                  placeholder="请选择卡密库存"
-                                  ariaLabel="卡密库存"
+                                  placeholder="请选择已建好的发货内容"
+                                  ariaLabel="发货内容"
                                 />
-                                {CardCreateDialog && <button type="button" aria-label="新建卡密库存" className="mt-2 text-xs font-bold text-brand hover:underline" onClick={/* 新建并回填到本行卡密库存。 */ () => setCardTarget({ index })}>+ 新建卡密</button>}
+                                {CardCreateDialog && <button type="button" aria-label="新建发货内容" className="mt-2 text-xs font-bold text-brand hover:underline" onClick={/* 新建并回填到本行发货内容。 */ () => setCardTarget({ index })}>+ 新建发货内容（支持上传图片 / 文本 / 卡密）</button>}
 
                               </div>
                             )}
