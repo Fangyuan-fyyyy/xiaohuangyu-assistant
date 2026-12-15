@@ -1329,6 +1329,10 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
                     showReplyToast('error', '指定商品模式下请至少勾选 1 个商品（如需全店生效请切换回「全店商品」）');
                     return;
                   }
+                  if (currentTrigger === 'order_paid' && scopeMode === 'all' && reviewConfig.allow_all_items !== true) {
+                    showReplyToast('error', '请先勾选「我确认此发货内容适用于该账号的全部商品」，否则规则不会触发自动发货');
+                    return;
+                  }
                   void handleSaveAutomationRule();
                 }}
                 className="flex-1 ios-btn-primary px-6 py-3 rounded-2xl font-bold flex items-center justify-center gap-2"
