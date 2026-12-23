@@ -156,6 +156,8 @@ type PublishInput struct {
 	Quantity int
 	// PostageMode 是邮费模式，例如 free 或 fixed。
 	PostageMode string
+	// IsVirtual 显式指定是否为虚拟商品（nil 时兼容旧调用默认按邮费推断）。
+	IsVirtual *bool
 	// PostageCents 是邮费金额，单位为分。
 	PostageCents int64
 	// Location 是可选的发货地。

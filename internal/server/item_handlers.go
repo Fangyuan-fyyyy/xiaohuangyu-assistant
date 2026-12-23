@@ -83,6 +83,11 @@ func (s *Server) publishItem(w http.ResponseWriter, r *http.Request) {
 	if postageMode == "" {
 		postageMode = "free"
 	}
+	var isVirtualPtr *bool
+	if rawVirt := strings.ToLower(strings.TrimSpace(r.FormValue("is_virtual"))); rawVirt != "" {
+		v := rawVirt != "false" && rawVirt != "0" && rawVirt != "physical"
+		isVirtualPtr = &v
+	}
 	// postageCents、err 用于本次流程后续判断的postageCents、err
 	postageCents, err := parseMoneyCents(r.FormValue("postage"))
 	if err != nil || postageCents < 0 || (postageMode == "fixed" && postageCents <= 0) {
@@ -155,7 +160,7 @@ func (s *Server) publishItem(w http.ResponseWriter, r *http.Request) {
 	outcome, callErr := s.itemSinglePublishApplication().PublishSingle(r.Context(), itemapp.PublishInput{
 		UserID: userID, CookieID: cookieID, Title: title, Description: description,
 		PriceCents: priceCents, OriginalPriceCents: origCents, Quantity: quantity,
-		PostageMode: postageMode, PostageCents: postageCents, Location: applicationLocation,
+		PostageMode: postageMode, PostageCents: postageCents, IsVirtual: isVirtualPtr, Location: applicationLocation,
 		Category: applicationCategory, Images: applicationImages, Specs: publishSpecs, SKUs: publishSKUs, SpecImages: applicationSpecImages,
 	})
 	// res 用于本次流程后续判断的响应

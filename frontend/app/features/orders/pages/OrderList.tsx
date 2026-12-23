@@ -101,9 +101,9 @@ const OrderList: React.FC = () => {
 
   return (
     <div className="min-w-0 space-y-8 animate-fade-in">
-      <PageHeader title="订单管理" description="同步全部店铺闲鱼订单，支持未付款改价、手动发货与售后状态跟踪。">
+      <PageHeader title="订单管理" description="同步全部店铺闲鱼订单，支持未付款改价、虚拟自动/手动发货与实物单防误发保护。">
         <div className="flex items-center gap-2.5">
-            <button onClick={loadOrders} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-muted hover:bg-canvas hover:text-ink transition-colors shadow-xs">
+            <button onClick={loadOrders} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-muted hover:bg-canvas hover:text-ink transition-colors shadow-xs" title="刷新订单">
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <button onClick={handleSync} className="xhy-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold">
@@ -500,6 +500,26 @@ const OrderList: React.FC = () => {
                   </div>
                 </div>
               </button>
+
+              {/* 选项C: 实体商品官方发货指引（诚实不假发，防误点虚拟发货） */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-bold text-gray-900 text-sm">实体商品（需寄快递填单号）</div>
+                  <span className="rounded-md bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700">防误发保护</span>
+                </div>
+                <p className="text-xs text-gray-600 leading-relaxed">
+                  实物快递单请勿使用上方「无需物流虚拟发货」，以免导致买家端无物流轨迹。请点击下方按钮前往闲鱼官方卖家工作台录入真实快递单号。
+                </p>
+                <a
+                  href="https://seller.goofish.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  前往闲鱼官方工作台填快递单号
+                </a>
+              </div>
 
               {/* 加载状态 */}
               {shipLoading && (

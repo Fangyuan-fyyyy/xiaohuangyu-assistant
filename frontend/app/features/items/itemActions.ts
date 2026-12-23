@@ -37,6 +37,8 @@ export interface PublishItemForm {
   quantity: string;
   // postage_mode 是发布商品运费模式。
   postage_mode: string;
+  // is_virtual 显式控制虚拟(true)或实体(false)商品。
+  is_virtual: boolean;
   // postage 是固定运费金额文本。
   postage: string;
   // images 是发布商品上传的图片文件。
@@ -155,7 +157,7 @@ export interface ItemActionsState {
 export const emptyAddItemForm = (): AddItemForm => ({ cookie_id: '', item_id: '', item_title: '', item_price: '', item_image: '' });
 
 // emptyPublishItemForm 创建普通发布商品表单的初始值。
-export const emptyPublishItemForm = (cookieID = ''): PublishItemForm => ({ cookie_id: cookieID, title: '', description: '', price: '', original_price: '', quantity: '1', postage_mode: 'free', postage: '', images: [], specs: [], skuRows: [] });
+export const emptyPublishItemForm = (cookieID = ''): PublishItemForm => ({ cookie_id: cookieID, title: '', description: '', price: '', original_price: '', quantity: '1', postage_mode: 'free', is_virtual: true, postage: '', images: [], specs: [], skuRows: [] });
 
 // useItemActions 集中管理商品同步、编辑、删除、添加、普通发布和定位动作。
 export const useItemActions = ({ selectedAccount, setSelectedAccount, setItems, loadItems, loadShippingRules, onConfigureDelivery, setBatchLocations, setBatchLocation }: ItemActionsOptions): ItemActionsState => {

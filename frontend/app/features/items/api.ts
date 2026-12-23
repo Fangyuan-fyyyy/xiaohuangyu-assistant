@@ -152,6 +152,7 @@ export const publishItem = async (form: {
     /** original_price 表示原始售价。 */ original_price?: string;
     /** quantity 表示待发布商品的件数，提交前会转换为表单字符串。 */ quantity: string | number;
     /** postage_mode 表示运费模式。 */ postage_mode: string;
+    /** is_virtual 显式指定虚拟商品(true)或实体商品(false)。 */ is_virtual?: boolean;
     /** postage 表示运费。 */ postage?: string;
 	/** images 表示图片列表。 */ images: File[];
 	/** specs 表示商品规格维度及其规格值。 */ specs?: PublishSpec[];
@@ -173,6 +174,7 @@ export const publishItem = async (form: {
     body.set('original_price', form.original_price || '');
     body.set('quantity', String(form.quantity));
     body.set('postage_mode', form.postage_mode);
+    body.set('is_virtual', form.is_virtual === false ? 'false' : 'true');
     body.set('postage', form.postage || '');
 	if (form.location) body.set('location', JSON.stringify(form.location));
     if (form.category) {

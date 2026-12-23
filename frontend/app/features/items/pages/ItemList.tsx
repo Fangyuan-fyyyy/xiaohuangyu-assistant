@@ -826,6 +826,17 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
                   <input className="w-full ios-input px-4 py-3 rounded-xl" placeholder="129.00" value={publishForm.original_price} onChange={/* 当前回调处理用户交互或异步状态变化。 */ e => setPublishForm({...publishForm, original_price: e.target.value})} />
                 </div>
                 <div className="space-y-2">
+                  <label className="block text-sm font-bold text-gray-700">商品类型</label>
+                  <select
+                    className="w-full ios-input px-4 py-3 rounded-xl"
+                    value={publishForm.is_virtual ? 'virtual' : 'physical'}
+                    onChange={e => setPublishForm({ ...publishForm, is_virtual: e.target.value === 'virtual' })}
+                  >
+                    <option value="virtual">虚拟商品（无需物流）</option>
+                    <option value="physical">实体商品（需寄快递）</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
                   <label className="block text-sm font-bold text-gray-700">运费方式</label>
                   <select className="w-full ios-input px-4 py-3 rounded-xl" value={publishForm.postage_mode} onChange={/* 当前回调处理用户交互或异步状态变化。 */ e => setPublishForm({...publishForm, postage_mode: e.target.value})}>
                     <option value="free">包邮</option>

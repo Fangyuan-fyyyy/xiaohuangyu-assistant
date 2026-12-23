@@ -284,11 +284,15 @@ func (p *ItemPublishPort) publish(ctx context.Context, input itemapp.PublishInpu
 	initialValue, initialMetadata := latest.Value, latest.MetadataJSON
 	// unlock 在远端调用前释放，避免慢速平台 I/O 占用账号凭证锁。
 	unlock()
+	isVirtual := input.PostageMode != "fixed" && input.PostageCents <= 0
+	if input.IsVirtual != nil {
+		isVirtual = *input.IsVirtual
+	}
 	// result、callErr 保存平台发布结果及调用错误。
 	result, callErr := p.mtopClient().PublishItem(mtopCtx, latest.Value, mtop.PublishItemRequest{
 		Title: input.Title, Description: input.Description, PriceCents: input.PriceCents,
 		OriginalPriceCents: input.OriginalPriceCents, Quantity: input.Quantity,
-		PostageMode: input.PostageMode, PostageCents: input.PostageCents, Virtual: true,
+		PostageMode: input.PostageMode, PostageCents: input.PostageCents, Virtual: isVirtual,
 		Location: location, PreferredCategory: preferredCategory, Images: images, Specs: specs, SKUs: skuRows, SpecImages: specImages,
 	})
 	// callErr 由适配器转换为应用层错误，保留原始错误链供基础设施恢复逻辑使用。
