@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { openFeedbackDialog } from './FeedbackDialog';
 import {
   BellRing,
   BookOpen,
@@ -211,6 +212,22 @@ export const QuickStartDrawer: React.FC<QuickStartDrawerProps> = ({
                 <strong className="text-ink">Q：需要花钱买 AI 接口吗？</strong>
                 <br />
                 开源版 5 大核心功能全部零 AI 依赖、0 额外费用；如需 AI 销冠聊单或多店防关联，可随时点击左侧 Pro 入口了解。
+              </div>
+              <div>
+                <strong className="text-ink">Q：遇到接口报错、实体商品兼容或软件 Bug 怎么办？</strong>
+                <br />
+                点击左下角「反馈 Bug / 联系作者」或{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    openFeedbackDialog({ source: '新手使用教程' });
+                  }}
+                  className="font-semibold text-amber-700 underline underline-offset-2 hover:text-amber-800"
+                >
+                  点此直接扫码联系作者
+                </button>
+                ，发报错截图即可快速排查修复。
               </div>
             </div>
           </div>

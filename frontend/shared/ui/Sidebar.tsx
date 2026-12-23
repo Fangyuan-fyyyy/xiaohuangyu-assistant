@@ -9,6 +9,7 @@ import {
   BellRing,
   BookOpen,
   Bot,
+  Bug,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -23,6 +24,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { QuickStartDrawer } from './QuickStartDrawer';
+import { openFeedbackDialog } from './FeedbackDialog';
 
 export interface SidebarBuildInfo {
   version: string;
@@ -231,6 +233,18 @@ const Sidebar: React.FC<SidebarProps> = ({
         >
           <BookOpen className={collapsed ? 'h-[19px] w-[19px]' : 'h-[17px] w-[17px]'} />
           {!collapsed && <span className="text-[12.5px] font-semibold">新手使用教程</span>}
+        </button>
+        <button
+          type="button"
+          onClick={() => openFeedbackDialog({ source: '侧边栏常驻反馈入口' })}
+          title={collapsed ? '反馈 Bug / 联系作者' : undefined}
+          aria-label="反馈 Bug / 联系作者"
+          className={`flex w-full items-center rounded-[9px] text-amber-700 transition-colors hover:bg-amber-50 active:scale-[0.98] ${
+            collapsed ? 'h-10 justify-center' : 'h-9 gap-2.5 px-2.5'
+          }`}
+        >
+          <Bug className={collapsed ? 'h-[19px] w-[19px]' : 'h-[17px] w-[17px]'} />
+          {!collapsed && <span className="text-[12.5px] font-semibold">反馈 Bug / 联系作者</span>}
         </button>
         {themePreference && onCycleTheme && (
           <ThemeToggle

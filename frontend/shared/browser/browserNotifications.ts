@@ -5,7 +5,7 @@ import { playNotificationSoundIfEnabled } from './notificationSound';
 export const BROWSER_NOTIFICATION_PREFERENCE_KEY = 'xiaohuangyu.browser_notifications.enabled';
 
 /** BROWSER_NOTIFICATION_CHANGE_EVENT 用于同一标签页内同步聊天页与应用壳的通知偏好。 */
-const BROWSER_NOTIFICATION_CHANGE_EVENT = 'ydisks:browser-notification-preference-changed';
+const BROWSER_NOTIFICATION_CHANGE_EVENT = 'xiaohuangyu:browser-notification-preference-changed';
 
 /** BrowserNotificationPermission 统一表示浏览器通知权限以及当前环境不支持的状态。 */
 export type BrowserNotificationPermission = NotificationPermission | 'unsupported';

@@ -4,7 +4,7 @@ import { useCallback,useEffect,useState } from 'react';
 export const NOTIFICATION_SOUND_PREFERENCE_KEY = 'xiaohuangyu.browser_notifications.sound';
 
 /** NOTIFICATION_SOUND_CHANGE_EVENT 用于同一标签页内同步设置页与消息入口的提示音偏好。 */
-const NOTIFICATION_SOUND_CHANGE_EVENT = 'ydisks:notification-sound-preference-changed';
+const NOTIFICATION_SOUND_CHANGE_EVENT = 'xiaohuangyu:notification-sound-preference-changed';
 
 /** NOTIFICATION_SOUND_NOTES 是默认提示音的两个音符：频率（Hz）、起始偏移（秒）和持续时长（秒）。 */
 const NOTIFICATION_SOUND_NOTES: ReadonlyArray<{

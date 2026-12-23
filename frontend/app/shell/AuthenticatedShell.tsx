@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import type { Item } from '../features/items/api';
 import Sidebar from '../../shared/ui/Sidebar';
 import ProFeatureDrawer, { type ProFeatureKey } from '../../shared/ui/ProFeatureDrawer';
+import { AppErrorBoundary, FeedbackDialog } from '../../shared/ui/FeedbackDialog';
 import MobileNav from './MobileNav';
 import { useThemePreference } from '../../shared/browser/useThemePreference';
 import { requestChatAccount } from '../../shared/browser/chatAccountTarget';
@@ -189,18 +190,21 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
         }`}
       >
         <div className={`${activeTab === 'chat' ? 'h-full w-full' : 'mx-auto max-w-[1440px] lg:pb-10'}`}>
-          <AppContent
-            activeTab={activeTab}
-            deliveryRuleTarget={deliveryRuleTarget}
-            chatDeepLink={chatDeepLink}
-            onConfigureDelivery={onConfigureDelivery}
-            onDeliveryTargetHandled={onDeliveryTargetHandled}
-            onOpenChat={handleOpenChatAccount}
-          />
+          <AppErrorBoundary version={buildInfo.version}>
+            <AppContent
+              activeTab={activeTab}
+              deliveryRuleTarget={deliveryRuleTarget}
+              chatDeepLink={chatDeepLink}
+              onConfigureDelivery={onConfigureDelivery}
+              onDeliveryTargetHandled={onDeliveryTargetHandled}
+              onOpenChat={handleOpenChatAccount}
+            />
+          </AppErrorBoundary>
         </div>
       </main>
 
       <ProFeatureDrawer feature={proFeature} onClose={() => setProFeature(null)} />
+      <FeedbackDialog version={buildInfo.version} />
 
       <MobileNav
         activeTab={activeTab}

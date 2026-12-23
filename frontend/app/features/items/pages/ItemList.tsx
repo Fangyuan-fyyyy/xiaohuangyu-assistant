@@ -19,6 +19,7 @@ import { useItemActions } from '../itemActions';
 import { matchesRuleCoverageFilter,paginateItems,TRADE_AUTOMATION_TRIGGERS,type RuleCoverageFilter } from '../ruleCoverage';
 import type { ItemListProps } from '../types';
 import { PageHeader } from '../../../../shared/ui/PageHeader';
+import { openFeedbackDialog } from '../../../../shared/ui/FeedbackDialog';
 
 // formatItemPrice 将商品价格转换为本地化展示文本。
 const formatItemPrice = (price?: string) => {
@@ -29,10 +30,10 @@ const formatItemPrice = (price?: string) => {
 };
 
 // ITEM_VIEW_MODE_KEY 是浏览器本地保存商品页视图偏好的存储键，只属于当前浏览器，不写入服务端。
-const ITEM_VIEW_MODE_KEY = 'ydisks.items.view_mode';
+const ITEM_VIEW_MODE_KEY = 'xiaohuangyu.items.view_mode';
 
 // ITEM_SORT_MODE_KEY 是浏览器本地保存商品页排序偏好的存储键。
-const ITEM_SORT_MODE_KEY = 'ydisks.items.sort_mode';
+const ITEM_SORT_MODE_KEY = 'xiaohuangyu.items.sort_mode';
 
 // ItemViewMode 是商品页的两种展示模式：卡片或列表。
 type ItemViewMode = 'card' | 'list';
@@ -835,6 +836,15 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
                     <option value="virtual">虚拟商品（无需物流）</option>
                     <option value="physical">实体商品（需寄快递）</option>
                   </select>
+                  {!publishForm.is_virtual && (
+                    <button
+                      type="button"
+                      onClick={() => openFeedbackDialog({ source: '单品上货 · 实体商品发布' })}
+                      className="text-left text-[11px] font-medium text-amber-700 underline underline-offset-2 hover:text-amber-800"
+                    >
+                      实体发布如遇类目/运费接口报错，点此扫码反馈给作者 →
+                    </button>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <label className="block text-sm font-bold text-gray-700">运费方式</label>

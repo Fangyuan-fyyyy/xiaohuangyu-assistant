@@ -8,6 +8,7 @@ import { OrderFilterBar } from '../components/OrderFilterBar';
 import { useOrderQuery } from '../hooks';
 import { useOrderActions } from '../orderActions';
 import { PageHeader } from '../../../../shared/ui/PageHeader';
+import { openFeedbackDialog } from '../../../../shared/ui/FeedbackDialog';
 
 // StatusBadge 渲染订单状态徽标。
 const StatusBadge: React.FC<{ /** status 表示状态。 */ status: OrderStatus }> = ({ status }) => {
@@ -519,6 +520,13 @@ const OrderList: React.FC = () => {
                   <ExternalLink className="w-3.5 h-3.5" />
                   前往闲鱼官方工作台填快递单号
                 </a>
+                <button
+                  type="button"
+                  onClick={() => openFeedbackDialog({ source: '订单管理 · 实体商品发货' })}
+                  className="block w-full text-center text-[11px] font-medium text-slate-500 hover:text-ink underline underline-offset-2 pt-0.5"
+                >
+                  实体单有特殊需求或遇到接口报错？点此扫码联系作者反馈
+                </button>
               </div>
 
               {/* 加载状态 */}
@@ -532,7 +540,16 @@ const OrderList: React.FC = () => {
               {/* 结果显示 */}
               {shipResult && (
                 <div className={`p-3 rounded-xl text-sm ${shipResult.success ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
-                  {shipResult.success ? '✓ ' : '✗ '}{shipResult.message}
+                  <div>{shipResult.success ? '✓ ' : '✗ '}{shipResult.message}</div>
+                  {!shipResult.success && (
+                    <button
+                      type="button"
+                      onClick={() => openFeedbackDialog({ source: '订单管理 · 发货报错', detail: shipResult.message })}
+                      className="mt-1.5 text-xs font-semibold text-red-700 underline underline-offset-2 hover:text-red-900"
+                    >
+                      遇到接口报错？点此扫码联系作者排查 →
+                    </button>
+                  )}
                 </div>
               )}
             </div>
