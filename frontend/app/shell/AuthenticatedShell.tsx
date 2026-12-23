@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
+import type { Item } from '../features/items/api';
 import Sidebar from '../../shared/ui/Sidebar';
 import ProFeatureDrawer, { type ProFeatureKey } from '../../shared/ui/ProFeatureDrawer';
 import MobileNav from './MobileNav';
@@ -28,8 +29,22 @@ export interface AuthenticatedShellProps {
   onDeliveryTargetHandled: () => void;
 }
 
-// 仅保留开源 4 大核心页面（物理剔除 Pro 源码，彻底防止解包白嫖）
+// 开源核心页面（含单店单品上货与订单管理；物理不含 Pro 源码与批量套版模块）
 const Chat = lazy(() => import('../features/chat/pages/Chat'));
+const OrderList = lazy(() => import('../features/orders/pages/OrderList'));
+const ItemList = lazy(() => import('../features/items/pages/ItemList'));
+const PublishSpecsEditor = lazy(() =>
+  import('../../shared/ui/publish/PublishSpecsEditor').then((m) => ({ default: m.PublishSpecsEditor }))
+);
+const PublishImagesEditor = lazy(() =>
+  import('../features/items/components/PublishImagesEditor').then((m) => ({ default: m.PublishImagesEditor }))
+);
+const ItemAISettingsModal = lazy(() =>
+  import('../features/items/components/ItemAISettingsModal').then((m) => ({ default: m.ItemAISettingsModal }))
+);
+const ItemStockModal = lazy(() =>
+  import('../features/items/components/ItemStockModal').then((m) => ({ default: m.ItemStockModal }))
+);
 const Rules = lazy(() => import('../features/rules/pages/Rules'));
 const AutomationAuditPanel = lazy(() => import('../features/rules/components/AutomationAuditPanel'));
 const CardList = lazy(() => import('../features/cards/pages/CardList'));
@@ -50,6 +65,7 @@ export interface AppContentProps {
   activeTab: string;
   deliveryRuleTarget?: DeliveryRuleTarget;
   chatDeepLink?: ChatDeepLink;
+  onConfigureDelivery: (target: DeliveryRuleTarget) => void;
   onDeliveryTargetHandled: () => void;
   onOpenChat: (accountID: string) => void;
 }
@@ -58,13 +74,34 @@ export const AppContent: React.FC<AppContentProps> = ({
   activeTab,
   deliveryRuleTarget,
   chatDeepLink,
+  onConfigureDelivery,
   onDeliveryTargetHandled,
   onOpenChat,
 }) => {
+  const handleConfigureItemDelivery = (item: Item) => {
+    onConfigureDelivery({
+      cookieId: item.cookie_id,
+      itemId: item.item_id,
+      requestId: Date.now(),
+    });
+  };
+
   const renderPage = () => {
     switch (activeTab) {
       case 'chat':
         return <Chat initialChatLink={chatDeepLink} />;
+      case 'orders':
+        return <OrderList />;
+      case 'items':
+        return (
+          <ItemList
+            onConfigureDelivery={handleConfigureItemDelivery}
+            publishSpecsEditor={PublishSpecsEditor}
+            publishImagesEditor={PublishImagesEditor}
+            itemAISettingsModal={ItemAISettingsModal}
+            itemStockModal={ItemStockModal}
+          />
+        );
       case 'rules':
         return (
           <Rules
@@ -97,6 +134,7 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
   onToggleCollapsed,
   onNavigate,
   onLogout,
+  onConfigureDelivery,
   onDeliveryTargetHandled,
 }) => {
   const [buildInfo, setBuildInfo] = useState<BuildInfo>({ version: '1.0.0', commit: 'oss' });
@@ -155,6 +193,7 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
             activeTab={activeTab}
             deliveryRuleTarget={deliveryRuleTarget}
             chatDeepLink={chatDeepLink}
+            onConfigureDelivery={onConfigureDelivery}
             onDeliveryTargetHandled={onDeliveryTargetHandled}
             onOpenChat={handleOpenChatAccount}
           />

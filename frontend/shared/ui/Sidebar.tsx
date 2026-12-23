@@ -11,12 +11,14 @@ import {
   Bot,
   ChevronLeft,
   ChevronRight,
-  Compass,
   CreditCard,
+  Flame,
   Layers,
   LogOut,
   MessageSquare,
+  PackagePlus,
   ShieldCheck,
+  ShoppingBag,
   Users,
   Zap,
 } from 'lucide-react';
@@ -53,10 +55,12 @@ const Sidebar: React.FC<SidebarProps> = ({
   themePreference,
   onCycleTheme,
 }) => {
-  // 开源核心 5 大刚需：账号管理（默认首屏） + 在线聊天 + 回复与发货 + 发货库存 + 飞书极简提醒
+  // 开源核心 7 大刚需（与 Pro 免费档 100% 对齐：单店单品上货 + 订单 + 聊天 + 回复发货 + 卡密 + 飞书）
   const coreItems = [
     { id: 'accounts', icon: Users, label: '账号管理' },
     { id: 'chat', icon: MessageSquare, label: '在线聊天' },
+    { id: 'orders', icon: ShoppingBag, label: '订单管理' },
+    { id: 'items', icon: PackagePlus, label: '单品上货' },
     { id: 'rules', icon: Zap, label: '回复与发货' },
     { id: 'cards', icon: CreditCard, label: '发货库存' },
     { id: 'feishu', icon: BellRing, label: '飞书提醒' },
@@ -64,11 +68,11 @@ const Sidebar: React.FC<SidebarProps> = ({
 
   // Pro 效率扩展 5 大商业钩子（开源版物理不含 Pro 源码，点击滑出高定可视化说明抽屉）
   const proItems: { id: ProFeatureKey; icon: typeof Bot; label: string }[] = [
-    { id: 'pro-ai-sales', icon: Bot, label: 'AI 销冠客服' },
+    { id: 'pro-analytics', icon: BarChart3, label: '全域数据大盘' },
+    { id: 'pro-publish', icon: Layers, label: '模板批量套版' },
+    { id: 'pro-market-radar', icon: Flame, label: '超强擦亮投流' },
     { id: 'pro-multi-shop', icon: ShieldCheck, label: '多店防关联' },
-    { id: 'pro-market-radar', icon: Compass, label: '爆款词卡位' },
-    { id: 'pro-publish', icon: Layers, label: 'AI 批量发品' },
-    { id: 'pro-analytics', icon: BarChart3, label: '经营数据大盘' },
+    { id: 'pro-ai-sales', icon: Bot, label: 'AI 销冠与看店' },
   ];
 
   const displayVersion = /^\d+\.\d+(\.\d+)?$/.test(buildInfo.version)
