@@ -230,6 +230,12 @@ func (c *Cookies) CreateOwned(ctx context.Context, cookieID, cookieValue string,
 		dialectInsertIgnorePrefix(c.Dialect)+` INTO cookies (id, value, user_id, consign_proof_mode, manual_takeover_minutes, manual_takeover_scope, updated_at)
 		 VALUES (?, ?, ?, ?, 240, 'all', CURRENT_TIMESTAMP)`+dialectInsertIgnore(c.Dialect, []string{"id"}),
 		cookieID, encrypted, userID, ConsignProofModeNone)
+	if err != nil && strings.Contains(strings.ToLower(err.Error()), "column") {
+		res, err = c.DB.ExecContext(ctx,
+			dialectInsertIgnorePrefix(c.Dialect)+` INTO cookies (id, value, user_id, updated_at)
+			 VALUES (?, ?, ?, CURRENT_TIMESTAMP)`+dialectInsertIgnore(c.Dialect, []string{"id"}),
+			cookieID, encrypted, userID)
+	}
 	if err != nil {
 		return err
 	}
