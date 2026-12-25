@@ -162,6 +162,20 @@ export const useOrderQuery = (options: OrderQueryOptions = { pageSize: 20 }): Or
     [items],
   );
 
+  // itemImages 将商品 ID 映射为商品主图地址，供未携带主图的实时订单回填缩略图。
+  const itemImages = useMemo(
+    () => {
+      const imagesMap: Record<string, string> = {};
+      items.forEach(item => {
+        if (item.item_id && item.item_image) {
+          imagesMap[`${item.cookie_id}:${item.item_id}`] = item.item_image;
+        }
+      });
+      return imagesMap;
+    },
+    [items],
+  );
+
   // accountName 将账号 ID 格式化为筛选下拉框名称。
   const accountName = useCallback(
     // 账号名称回调格式化筛选下拉框文本。
@@ -211,6 +225,15 @@ export const useOrderQuery = (options: OrderQueryOptions = { pageSize: 20 }): Or
     [itemNames, items],
   );
 
+  // getItemImageById 优先返回订单自带主图，缺失时从已同步的商品列表回填。
+  const getItemImageById = useCallback(
+    (cookieId: string, itemId: string, orderItemImage?: string): string => {
+      if (orderItemImage?.trim()) return orderItemImage;
+      return itemImages[`${cookieId}:${itemId}`] || '';
+    },
+    [itemImages],
+  );
+
   return {
     orders,
     items,
@@ -229,5 +252,6 @@ export const useOrderQuery = (options: OrderQueryOptions = { pageSize: 20 }): Or
     accountName,
     accountNickname,
     getItemNameById,
+    getItemImageById,
   };
 };

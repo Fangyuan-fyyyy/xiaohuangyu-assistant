@@ -274,6 +274,9 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
       .then(/* 当前回调处理异步操作结果。 */ ([accountList, itemList, ruleList, batches]) => {
         if (!active || controller.signal.aborted || initialItemsGeneration !== itemsRequestGeneration.current || initialRulesGeneration !== shippingRulesRequestGeneration.current) return;
         setAccounts(accountList);
+        if (accountList.length > 0) {
+          setSelectedAccount(current => current || accountList[0].id);
+        }
         setItems(itemList);
         setShippingRules(ruleList);
         // recoverable 可恢复任务。
@@ -442,7 +445,7 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
                 role="tab"
                 aria-selected={active}
                 title={account.remark || account.nickname || account.id}
-                onClick={() => { setAccountFilter(account.id); setListPage(1); }}
+                onClick={() => { setAccountFilter(account.id); setSelectedAccount(account.id); setListPage(1); }}
                 className={`inline-flex max-w-[220px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-all ${active ? 'bg-brand text-white shadow-sm' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200/80'}`}
               >
                 <span className="truncate">{label}</span>
@@ -465,7 +468,12 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
                   aria-label="按账号筛选商品列表"
                   className="ios-input w-full pl-10 pr-9 py-3 rounded-xl text-sm"
                   value={accountFilter}
-                  onChange={/* 切换账号筛选并回到列表第一页。 */ event => { setAccountFilter(event.target.value); setListPage(1); }}
+                  onChange={/* 切换账号筛选并回到列表第一页。 */ event => {
+                    const nextAccount = event.target.value;
+                    setAccountFilter(nextAccount);
+                    if (nextAccount) setSelectedAccount(nextAccount);
+                    setListPage(1);
+                  }}
                 >
                   <option value="">全部账号</option>
                   {accounts.map(/* 当前回调处理集合中的单个元素。 */ account => (
@@ -526,7 +534,7 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
             </div>
       </div>
 
-      {viewMode === 'list' ? (
+      {viewMode === 'list' && visibleItems.length > 0 ? (
         <div className="space-y-4">
           <ItemTable
             items={pagedItems.rows}
@@ -646,10 +654,12 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
                  </div>
                  <p className="mt-1 text-xs text-muted">
                    {accounts.length === 0
-                     ? '请先在「店铺管理」扫码加店，即可一键同步在售商品或直接发布新商品。'
-                     : '可在上方选择店铺并点击「同步商品」，或直接点击「发布新商品」上架。'}
+                     ? '请先在「账号管理」扫码添加闲鱼号，即可一键同步在售商品或直接发布新商品。'
+                     : ruleFilter
+                       ? '可切换上方「自动化规则筛选」查看全部在售商品。'
+                       : '点击下方「一键同步在售商品」即可拉取店铺当前全部在售宝贝，也可直接发布新商品。'}
                  </p>
-                 <div className="mt-4 flex items-center justify-center gap-2">
+                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
                    {accounts.length === 0 ? (
                      <button
                        type="button"
@@ -659,17 +669,30 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
                        }}
                        className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-xs hover:bg-amber-300"
                      >
-                       去店铺管理 · 扫码加店
+                       去账号管理 · 扫码加店
                      </button>
                    ) : (
-                     <button
-                       type="button"
-                       onClick={openPublishModal}
-                       className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-xs hover:bg-amber-300"
-                     >
-                       <PackagePlus className="h-3.5 w-3.5" />
-                       发布新商品
-                     </button>
+                     <>
+                       {!ruleFilter && (
+                         <button
+                           type="button"
+                           onClick={handleSync}
+                           disabled={loading || !selectedAccount}
+                           className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-xs transition hover:bg-amber-300 disabled:opacity-50"
+                         >
+                           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                           {loading ? '正在同步在售商品...' : '一键同步在售商品'}
+                         </button>
+                       )}
+                       <button
+                         type="button"
+                         onClick={openPublishModal}
+                         className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-4 py-2 text-xs font-bold text-ink shadow-xs transition hover:bg-canvas"
+                       >
+                         <PackagePlus className="h-3.5 w-3.5" />
+                         发布新商品
+                       </button>
+                     </>
                    )}
                  </div>
              </div>

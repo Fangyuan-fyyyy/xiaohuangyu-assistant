@@ -59,6 +59,8 @@ export interface OrderQueryState {
   accountNickname: (cookieId: string) => string;
   // getItemNameById 根据订单信息解析商品展示名称。
   getItemNameById: (cookieId: string, itemId: string, orderItemTitle?: string) => string;
+  // getItemImageById 根据订单信息或已同步商品索引解析商品主图地址。
+  getItemImageById: (cookieId: string, itemId: string, orderItemImage?: string) => string;
 }
 
 // OrderStatusOption 描述订单状态筛选标签的显示配置。

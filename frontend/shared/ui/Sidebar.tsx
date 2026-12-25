@@ -62,7 +62,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     { id: 'accounts', icon: Users, label: '账号管理' },
     { id: 'chat', icon: MessageSquare, label: '在线聊天' },
     { id: 'orders', icon: ShoppingBag, label: '订单管理' },
-    { id: 'items', icon: PackagePlus, label: '单品上货' },
+    { id: 'items', icon: PackagePlus, label: '商品管理' },
     { id: 'rules', icon: Zap, label: '回复与发货' },
     { id: 'cards', icon: CreditCard, label: '发货库存' },
     { id: 'feishu', icon: BellRing, label: '飞书提醒' },

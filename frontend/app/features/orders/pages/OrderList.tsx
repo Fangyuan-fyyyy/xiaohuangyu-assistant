@@ -46,7 +46,12 @@ const OrderList: React.FC = () => {
   // orderQuery 负责订单查询、筛选、分页和展示辅助数据。
   const orderQuery = useOrderQuery();
   // { 解构得到当前 Hook 返回的状态和操作函数。
-  const { orders, accounts, filter, setFilter, accountFilter, setAccountFilter, searchText, setSearchText, page, setPage, totalPages, loading, loadOrders, accountName, accountNickname, getItemNameById } = orderQuery;
+  const { orders, accounts, filter, setFilter, accountFilter, setAccountFilter, searchText, setSearchText, page, setPage, totalPages, loading, loadOrders, accountName, accountNickname, getItemNameById, getItemImageById } = orderQuery;
+
+  const navigateToItems = () => {
+    window.history.pushState({}, '', '/app/items');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
   // orderActions 集中管理订单动作、弹窗状态和异步结果。
   const orderActions = useOrderActions({ orders, page, accountFilter, filter, searchText, setPage, loadOrders });
   // actionState 解构得到页面动作协调器的状态和操作函数。
@@ -171,21 +176,36 @@ const OrderList: React.FC = () => {
                   </td>
                 </tr>
               )}
-              {orders.map(/* 当前回调处理集合中的单个元素。 */ (order) => (
+              {orders.map(/* 当前回调处理集合中的单个元素。 */ (order) => {
+                const resolvedItemTitle = getItemNameById(order.cookie_id, order.item_id, order.item_title);
+                const resolvedItemImage = getItemImageById(order.cookie_id, order.item_id, order.item_image);
+                const isUnknownItem = resolvedItemTitle === '未知商品';
+                return (
                 <tr key={order.id} className="grid grid-cols-2 items-center gap-y-3 px-1 py-4 hover:bg-warning-50/50 transition-colors group lg:table-row lg:p-0">
                   <td className="col-span-2 px-3 lg:table-cell lg:px-6 lg:py-5">
                     <div className="flex items-center gap-4 lg:gap-5">
                       <div className="w-14 h-14 rounded-xl bg-gray-100 overflow-hidden shadow-sm border border-gray-100 flex-shrink-0">
-                        {order.item_image ? (
-                            <img src={order.item_image} alt="" className="w-full h-full object-cover" />
+                        {resolvedItemImage ? (
+                            <img src={resolvedItemImage} alt="" className="w-full h-full object-cover" />
                         ) : (
                             <div className="w-full h-full flex items-center justify-center text-gray-300"><PackageCheck /></div>
                         )}
                       </div>
                       <div className="min-w-0">
                         <div className="font-bold text-gray-900 line-clamp-1 text-sm">
-                          {getItemNameById(order.cookie_id, order.item_id, order.item_title)}
+                          {resolvedItemTitle}
                         </div>
+                        {isUnknownItem && (
+                          <button
+                            type="button"
+                            onClick={navigateToItems}
+                            className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200/70 transition hover:bg-amber-100"
+                            title="前往商品管理同步在售商品后，自动补全订单商品标题与主图"
+                          >
+                            <RefreshCw className="h-3 w-3 shrink-0" />
+                            <span>去「商品管理」同步商品后自动显示标题 →</span>
+                          </button>
+                        )}
                         <div className="mt-1 flex w-fit min-w-0 max-w-full items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-[10px] font-extrabold text-blue-700" title={accountNickname(order.cookie_id)}>
                           <UserIcon className="h-3 w-3 shrink-0" />
                           <span className="min-w-0 truncate whitespace-nowrap">{accountNickname(order.cookie_id)}</span>
@@ -285,7 +305,8 @@ const OrderList: React.FC = () => {
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -368,13 +389,26 @@ const OrderList: React.FC = () => {
               <div className="space-y-4">
                 <h4 className="text-lg font-bold text-gray-800">商品信息</h4>
                 <div className="p-4 bg-gray-50 rounded-xl flex items-center gap-4">
-                  {selectedOrder.item_image && (
-                    <img src={selectedOrder.item_image} alt="" className="w-20 h-20 rounded-xl object-cover border border-gray-200" />
+                  {getItemImageById(selectedOrder.cookie_id, selectedOrder.item_id, selectedOrder.item_image) && (
+                    <img src={getItemImageById(selectedOrder.cookie_id, selectedOrder.item_id, selectedOrder.item_image)} alt="" className="w-20 h-20 rounded-xl object-cover border border-gray-200" />
                   )}
                   <div className="flex-1">
                     <div className="font-bold text-gray-900 mb-1">
                       {getItemNameById(selectedOrder.cookie_id, selectedOrder.item_id, selectedOrder.item_title)}
                     </div>
+                    {getItemNameById(selectedOrder.cookie_id, selectedOrder.item_id, selectedOrder.item_title) === '未知商品' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeDetailModal();
+                          navigateToItems();
+                        }}
+                        className="mb-1.5 inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200/70 transition hover:bg-amber-100"
+                      >
+                        <RefreshCw className="h-3 w-3 shrink-0" />
+                        <span>去「商品管理」同步商品后自动显示标题 →</span>
+                      </button>
+                    )}
                     <div className="text-sm text-gray-500">商品ID: {selectedOrder.item_id}</div>
                     {selectedOrder.item_price && (
                       <div className="text-sm text-gray-500 mt-1">标价: ¥{selectedOrder.item_price}</div>

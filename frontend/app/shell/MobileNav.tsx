@@ -4,7 +4,7 @@ import type { ThemePreference } from '../../shared/browser/themePreference';
 import type { LucideIcon } from 'lucide-react';
 import {
   Bell, CreditCard, GitCommitHorizontal, LogOut,
-  MessageCircleMore, MoreHorizontal, Users, X, Zap,
+  MessageCircleMore, MoreHorizontal, PackagePlus, ShoppingBag, Users, X, Zap,
 } from 'lucide-react';
 
 /** MobileNavBuildInfo 描述移动端底部导航展示的公开构建版本信息。 */
@@ -56,6 +56,8 @@ const mobilePrimaryNavItems: MobileNavItem[] = [
 
 /** mobileMoreNavItems 是“更多”抽屉中的次级业务入口（仅保留实际存在的开源页面）。 */
 const mobileMoreNavItems: MobileNavItem[] = [
+  { id: 'orders', label: '订单管理', icon: ShoppingBag },
+  { id: 'items', label: '商品管理', icon: PackagePlus },
   { id: 'feishu', label: '飞书提醒', icon: Bell },
 ];
 
