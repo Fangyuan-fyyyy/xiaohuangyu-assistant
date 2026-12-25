@@ -179,7 +179,92 @@ func (r *ReplyService) loadManualTakeoverGate(ctx context.Context, chatID string
 	}
 	// window 是配置的暂停窗口时长。
 	window := time.Duration(setting.Minutes) * time.Minute
-	return manualTakeoverGate{paused: r.manualTakeover.isPaused(chatID, window), scopeAll: setting.Scope == db.ManualTakeoverScopeAll, window: window}
+	paused := r.manualTakeover.isPaused(chatID, window)
+	if !paused && window > 0 && r.hasRecentManualOutgoing(ctx, chatID, window) {
+		r.manualTakeover.markManual(chatID, r.manualTakeover.now())
+		paused = true
+	}
+	return manualTakeoverGate{paused: paused, scopeAll: setting.Scope == db.ManualTakeoverScopeAll, window: window}
+}
+
+// hasRecentManualOutgoing 兜底检查数据库 chat_messages：在 window 窗口内是否存在真人发出的非自动回复消息，
+// 防止重启进程丢失内存静默状态或手机端插话未及时命中内存时机器人抢答。
+func (r *ReplyService) hasRecentManualOutgoing(ctx context.Context, chatID string, window time.Duration) bool {
+	if r == nil || r.store == nil || r.store.DB == nil || strings.TrimSpace(chatID) == "" || window <= 0 {
+		return false
+	}
+	cutoff := time.Now().Add(-window).Unix()
+	autoTexts := make(map[string]bool)
+	if r.store.DefaultReps != nil {
+		if dr, err := r.store.DefaultReps.Get(ctx, r.cookieID); err == nil && dr != nil {
+			if t := strings.TrimSpace(dr.ReplyContent); t != "" {
+				autoTexts[t] = true
+			}
+		}
+	}
+	if r.store.Keywords != nil {
+		if kws, err := r.store.Keywords.AllWithType(ctx, r.cookieID); err == nil {
+			for _, kw := range kws {
+				if t := strings.TrimSpace(kw.Reply); t != "" {
+					autoTexts[t] = true
+				}
+			}
+		}
+	}
+	rows, err := r.store.DB.QueryContext(ctx,
+		`SELECT COALESCE(content,'') FROM chat_messages
+		 WHERE cookie_id=? AND chat_id=? AND direction='outgoing' AND created_at>=?
+		 ORDER BY created_at DESC LIMIT 8`,
+		r.cookieID, chatID, cutoff,
+	)
+	if err != nil {
+		return false
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var content string
+		if err := rows.Scan(&content); err != nil {
+			continue
+		}
+		trimmed := strings.TrimSpace(content)
+		if trimmed == "" || autoTexts[trimmed] {
+			continue
+		}
+		if strings.Contains(trimmed, "pan.quark.cn") || strings.Contains(trimmed, "已收到订单") {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+// hasDuplicateRecentOutgoing 防复读机硬门禁：同一会话近 30 分钟内已发过完全相同文案时直接拦截。
+func (r *ReplyService) hasDuplicateRecentOutgoing(ctx context.Context, chatID, text string) bool {
+	target := strings.TrimSpace(text)
+	if target == "" || r == nil || r.store == nil || r.store.DB == nil || strings.TrimSpace(chatID) == "" {
+		return false
+	}
+	cutoff := time.Now().Add(-30 * time.Minute).Unix()
+	rows, err := r.store.DB.QueryContext(ctx,
+		`SELECT COALESCE(content,'') FROM chat_messages
+		 WHERE cookie_id=? AND chat_id=? AND direction='outgoing' AND created_at>=?
+		 ORDER BY created_at DESC LIMIT 10`,
+		r.cookieID, chatID, cutoff,
+	)
+	if err != nil {
+		return false
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var content string
+		if err := rows.Scan(&content); err != nil {
+			continue
+		}
+		if strings.TrimSpace(content) == target {
+			return true
+		}
+	}
+	return false
 }
 
 // requestManualReply 在命中“通知人工”关键词后让会话进入人工介入窗口，并在去重窗口内最多发送一次通知。
@@ -307,9 +392,13 @@ func (r *ReplyService) Handle(ctx context.Context, m ChatMessage) error {
 		// 先让会话进入人工介入窗口并通知人工，再发送规则回复；规则回复为空或发送失败都不影响通知。
 		r.requestManualReply(ctx, m)
 	}
-	if res.Source == "AI" && r.manualTakeover.isPaused(m.ChatID, gate.window) {
-		// AI 生成耗时期间人工可能已经回复；发送前只读内存再检查一次，避免与人工抢答。
-		r.logger.InfoContext(ctx, "AI 回复生成期间检测到人工介入，放弃发送", "reply_skipped", "manual_takeover")
+	if r.manualTakeover != nil && r.manualTakeover.isPaused(m.ChatID, gate.window) && (gate.scopeAll || res.Source == "AI") {
+		// 等待合并或生成期间人工可能已经回复；发送前对全部自动回复再次检查，彻底杜绝与真人抢答。
+		r.logger.InfoContext(ctx, "回复发送前检测到人工介入，放弃发送", "reply_source", res.Source, "reply_skipped", "manual_takeover")
+		return nil
+	}
+	if strings.TrimSpace(res.Text) != "" && r.hasDuplicateRecentOutgoing(ctx, m.ChatID, res.Text) {
+		r.logger.InfoContext(ctx, "同会话近30分钟内已发送过相同回复，防复读机拦截跳过", "reply_source", res.Source, "reply_skipped", "duplicate_recent")
 		return nil
 	}
 	if res.Skip {

@@ -1,6 +1,6 @@
 import {
-AlertCircle,Check,CheckCheck,ChevronLeft,ImagePlus,Images,Loader2,MessageCircleMore,PackageSearch,PanelRightClose,PanelRightOpen,
-RefreshCw,Search,Send,Smile,UserRound,Wifi,WifiOff,X,
+AlertCircle,Check,CheckCheck,ChevronLeft,ExternalLink,ImagePlus,Images,Loader2,MessageCircleMore,PackageSearch,PanelRightClose,PanelRightOpen,
+RefreshCw,Search,Send,Smile,UserRound,Wifi,WifiOff,X,ZoomIn,
 } from 'lucide-react';
 import React from 'react';
 import Lightbox from 'yet-another-react-lightbox';
@@ -65,11 +65,14 @@ const Chat: React.FC<ChatProps> = ({ libraryImageChooser: LibraryChooser, initia
   const [libraryPickerOpen, setLibraryPickerOpen] = React.useState(false);
   // itemPickerOpen 控制当前会话的居中商品选择弹窗。
   const [itemPickerOpen, setItemPickerOpen] = React.useState(false);
+  // itemPreviewOpen 控制当前会话关联商品的首图大图与完整标题预览弹窗。
+  const [itemPreviewOpen, setItemPreviewOpen] = React.useState(false);
 	// deleteTarget 保存等待用户确认清空的会话，空值表示确认框关闭。
 	const [deleteTarget, setDeleteTarget] = React.useState<ChatSession | null>(null);
 
   React.useEffect(/* 当前副作用在账号或会话变化时关闭旧上下文中的商品弹窗。 */ () => {
     setItemPickerOpen(false);
+    setItemPreviewOpen(false);
   }, [activeAccountID, activeChatID]);
 
 	React.useEffect(/* 当前副作用在账号切换时关闭旧账号的删除确认框。 */ () => {
@@ -195,6 +198,63 @@ const Chat: React.FC<ChatProps> = ({ libraryImageChooser: LibraryChooser, initia
                 </div>
                 {/* 备注与快捷回复控件跟随会话标题渲染：移动端备注进入正常文档流，桌面端仍绝对定位在标题行右侧。 */}
                 <ChatMetadataFeature activeAccountID={activeAccountID} selectedSession={selectedSession} quickReplyPanelOpen={quickReplyPanelOpen} closeQuickReplyPanel={/* 当前回调收起右侧快捷回复抽屉。 */ () => setQuickReplyPanelOpen(false)} sendQuickReply={handleQuickReply} sendQuickReplyImage={handleQuickReplyImage} libraryImageChooser={LibraryChooser} sending={sending} accountOnline={activeAccount?.runtime_state === 'online'} />
+                {(selectedSession.item_image_url || selectedSession.item_title || selectedSession.item_id) && (
+                  <div className="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-3 py-2 sm:px-5">
+                    <button
+                      type="button"
+                      onClick={() => setItemPreviewOpen(true)}
+                      title="点击放大查看商品首图与完整标题"
+                      className="group relative h-11 w-11 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-line bg-canvas shadow-xs"
+                    >
+                      {selectedSession.item_image_url ? (
+                        <img src={selectedSession.item_image_url} alt={selectedSession.item_title || '商品首图'} className="h-full w-full object-cover transition group-hover:scale-105" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-slate-400">
+                          <PackageSearch className="h-5 w-5" />
+                        </div>
+                      )}
+                      <span className="absolute inset-0 flex items-center justify-center bg-slate-950/35 text-white opacity-0 transition group-hover:opacity-100">
+                        <ZoomIn className="h-4 w-4" />
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setItemPreviewOpen(true)}
+                      className="min-w-0 flex-1 text-left"
+                      title="点击查看完整商品首图和标题"
+                    >
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-600">
+                        <span>当前咨询商品</span>
+                        {selectedSession.item_id && <span className="font-mono font-normal text-muted">#{selectedSession.item_id}</span>}
+                      </div>
+                      <div className="mt-0.5 line-clamp-1 text-xs font-semibold leading-snug text-ink">
+                        {selectedSession.item_title || '点击查看咨询商品详情'}
+                      </div>
+                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setItemPreviewOpen(true)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-xs font-semibold text-ink transition hover:bg-surface-subtle"
+                      >
+                        <ZoomIn className="h-3.5 w-3.5" />
+                        <span>看首图</span>
+                      </button>
+                      {selectedSession.item_id && (
+                        <a
+                          href={`https://www.goofish.com/item?id=${encodeURIComponent(selectedSession.item_id)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="在闲鱼中打开该商品"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-surface-subtle hover:text-ink"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          <span className="hidden sm:inline">详情</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div ref={scrollRef} onScroll={handleMessageScroll} className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden px-3 py-3 sm:space-y-4 sm:px-6 sm:py-5">
                   {messagesLoading ? <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-ink/50" /></div> : <>
                     {hasOlder && <div className="flex justify-center pb-1">
@@ -326,6 +386,65 @@ const Chat: React.FC<ChatProps> = ({ libraryImageChooser: LibraryChooser, initia
       {itemPickerOpen && <ChatItemPickerDialog open accountID={activeAccountID} chatID={activeChatID} onSent={acceptOutgoingMessage} onClose={/* 当前回调关闭当前会话的商品选择弹窗。 */ () => setItemPickerOpen(false)} />}
 
 		{deleteTarget && <DeleteConversationDialog buyerName={deleteTarget.peer_name || `用户 ${deleteTarget.peer_user_id}`} deleting={deletingChatID === deleteTarget.chat_id} error={deleteError} onCancel={/* 当前回调在未提交时关闭会话删除确认框。 */ () => setDeleteTarget(null)} onConfirm={/* 当前回调提交当前确认框中的会话删除。 */ () => void confirmDeleteConversation()} />}
+
+      {itemPreviewOpen && selectedSession && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+          onClick={() => setItemPreviewOpen(false)}
+        >
+          <div
+            className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+            onClick={event => event.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-3.5">
+              <div className="text-sm font-black text-slate-900">当前咨询商品首图与完整标题</div>
+              <button
+                type="button"
+                aria-label="关闭商品预览"
+                onClick={() => setItemPreviewOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              {selectedSession.item_image_url ? (
+                <div className="flex items-center justify-center bg-slate-100 p-4">
+                  <img
+                    src={selectedSession.item_image_url}
+                    alt={selectedSession.item_title || '商品首图'}
+                    className="max-h-[58vh] max-w-full rounded-xl object-contain shadow-sm"
+                  />
+                </div>
+              ) : (
+                <div className="flex h-40 items-center justify-center bg-slate-100 text-xs text-slate-400">
+                  该会话暂未同步到商品首图
+                </div>
+              )}
+              <div className="space-y-2 border-t border-slate-100 p-5">
+                <div className="text-xs font-bold text-slate-400">完整商品标题</div>
+                <div className="select-text whitespace-pre-wrap break-words text-sm font-bold leading-relaxed text-slate-900">
+                  {selectedSession.item_title || '（未获取到商品标题）'}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-slate-500">
+                  <span>{selectedSession.item_id ? `商品 ID：${selectedSession.item_id}` : ''}</span>
+                  {selectedSession.item_id && (
+                    <a
+                      href={`https://www.goofish.com/item?id=${encodeURIComponent(selectedSession.item_id)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-800"
+                    >
+                      去闲鱼查看商品页
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Lightbox open={lightboxIndex >= 0} index={Math.max(lightboxIndex, 0)} close={/* 当前回调关闭图片灯箱。 */ () => setLightboxIndex(-1)} slides={imageSlides} />
     </section>
