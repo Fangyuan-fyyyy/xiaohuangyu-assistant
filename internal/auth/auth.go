@@ -8,11 +8,16 @@ package auth
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
+	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"xianyu-go/internal/application/apikey"
@@ -23,6 +28,9 @@ import (
 
 // CookieName 是小皇鱼助手独立会话 Cookie 名，避免与本机其他同端口/同域工具互相覆盖登录态。
 const CookieName = "xiaohuangyu_session"
+
+// ManualLogoutCookieName 标记用户在本机主动点击退出。
+const ManualLogoutCookieName = "xiaohuangyu_manual_logout"
 
 // CookieMaxAge 会话有效期（24 小时）。
 const CookieMaxAge = 24 * 60 * 60
@@ -41,6 +49,9 @@ type Service struct {
 	Store  *db.Store
 	Logger *slog.Logger
 	Secure bool // HTTPS 下应为 true，Cookie 加 Secure 标记
+
+	localAutoMu  sync.Mutex
+	localAutoSID string
 }
 
 // LoginResult 登录结果。
@@ -164,6 +175,13 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 		if err != nil && s.Logger != nil {
 			s.Logger.Warn("读取会话失败", "err", err)
 		}
+		// 本机桌面直连（127.0.0.1 / ::1）默认免密直进工作台，免去繁琐的账号密码登录墙；局域网/公网访问仍强制登录。
+		if sess == nil && s.Store != nil && isLocalLoopbackRequest(r) && !hasManualLogoutCookie(r) && os.Getenv("XHY_REQUIRE_LOCAL_LOGIN") != "1" {
+			if autoSess, autoSID := s.ensureLocalAutoSession(r.Context()); autoSess != nil && autoSID != "" {
+				sess = autoSess
+				s.SetSessionCookie(w, autoSID)
+			}
+		}
 		// ctx 保存传统浏览器会话；Cookie 认证行为与历史版本保持一致。
 		ctx := WithSession(r.Context(), sess)
 		if sess != nil {
@@ -171,6 +189,68 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+func hasManualLogoutCookie(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	c, err := r.Cookie(ManualLogoutCookieName)
+	return err == nil && c != nil && c.Value == "1"
+}
+
+func isLocalLoopbackRequest(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	if strings.TrimSpace(r.Header.Get("X-Forwarded-For")) != "" || strings.TrimSpace(r.Header.Get("X-Real-IP")) != "" {
+		return false
+	}
+	host := strings.TrimSpace(r.RemoteAddr)
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+func (s *Service) ensureLocalAutoSession(ctx context.Context) (*db.Session, string) {
+	if s.Store == nil || s.Store.Users == nil || s.Store.Sessions == nil {
+		return nil, ""
+	}
+	s.localAutoMu.Lock()
+	defer s.localAutoMu.Unlock()
+
+	if s.localAutoSID != "" {
+		if sess, err := s.Store.Sessions.Get(ctx, s.localAutoSID); err == nil && sess != nil {
+			return sess, s.localAutoSID
+		}
+		s.localAutoSID = ""
+	}
+
+	admin, err := s.Store.Users.GetAdmin(ctx)
+	if err != nil || admin == nil {
+		var rnd [16]byte
+		_, _ = rand.Read(rnd[:])
+		pw := "Local@" + hex.EncodeToString(rnd[:])
+		_, _ = s.Store.Users.Create(ctx, "admin", "admin@local.xhy", pw)
+		_ = s.Store.Users.SetAdmin(ctx, "admin")
+		admin, err = s.Store.Users.GetAdmin(ctx)
+		if err != nil || admin == nil {
+			return nil, ""
+		}
+	}
+
+	sid, err := s.Store.Sessions.Create(ctx, admin)
+	if err != nil || sid == "" {
+		return nil, ""
+	}
+	sess, err := s.Store.Sessions.Get(ctx, sid)
+	if err != nil || sess == nil {
+		return nil, ""
+	}
+	s.localAutoSID = sid
+	return sess, sid
 }
 
 // parseBearerToken 只接受 Authorization: Bearer <token>，不接受查询参数或 Cookie 中的 API 令牌。
