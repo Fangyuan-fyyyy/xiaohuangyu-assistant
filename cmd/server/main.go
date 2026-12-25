@@ -27,6 +27,7 @@ import (
 	"xianyu-go/internal/logging"
 	"xianyu-go/internal/logsafe"
 	"xianyu-go/internal/netguard"
+	"xianyu-go/internal/selfupdate"
 	appversion "xianyu-go/internal/version"
 )
 
@@ -152,9 +153,10 @@ func main() {
 	// opts 是命令行解析出的服务启动选项。
 	opts := parseOptions()
 	if opts.showVersion {
-		fmt.Printf("Ydisks Xianyu Helper %s (commit %s, built %s)\n", appversion.Version, appversion.ShortCommit(), appversion.BuildTime)
+		fmt.Printf("小皇鱼助手 (Xiaohuangyu Assistant) %s (commit %s, built %s)\n", appversion.Version, appversion.ShortCommit(), appversion.BuildTime)
 		return
 	}
+	selfupdate.CleanStaleFiles()
 	if opts.workDir != "" {
 		// err 表示切换到桌面服务指定工作目录失败。
 		if err := os.Chdir(opts.workDir); err != nil {
@@ -178,9 +180,21 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 	// err 表示前台服务的启动、监听或关闭失败。
-	if err := run(ctx); err != nil {
+	if err := run(ctx); err != nil && !selfupdate.IsRestartPending() {
 		slog.Error("服务退出", "err", logsafe.Error(err))
 		os.Exit(1)
+	}
+	if selfupdate.IsRestartPending() {
+		if os.Getenv(selfupdate.SupervisedBatEnv) == "1" {
+			slog.Info("热更新替换完成，通知启动脚本无缝重启新版进程")
+			os.Exit(selfupdate.RestartExitCode)
+		}
+		slog.Info("热更新替换完成，正在拉起新版进程")
+		if err := selfupdate.SpawnReplacementProcess(); err != nil {
+			slog.Error("自动拉起新版进程失败，请手动重新启动", "err", logsafe.Error(err))
+			os.Exit(1)
+		}
+		os.Exit(0)
 	}
 }
 

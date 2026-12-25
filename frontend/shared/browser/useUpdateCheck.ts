@@ -4,6 +4,7 @@ import { BRAND_CONFIG } from '../config/brand';
 export interface UpdateCheckState {
   checking: boolean;
   hasUpdate: boolean;
+  canSelfUpdate: boolean;
   latestVersion: string;
   releaseUrl: string;
   releaseNotes: string;
@@ -28,14 +29,25 @@ const isNewerVersion = (current: string, candidate: string): boolean => {
   return false;
 };
 
+interface BackendUpdateCheckResponse {
+  current_version?: string;
+  latest_version?: string;
+  has_update?: boolean;
+  can_self_update?: boolean;
+  release_url?: string;
+  release_notes?: string;
+}
+
 /**
  * 静默检查 GitHub Releases 最新版本：
- * - 启动 3 秒后后台静默检查一次，失败/离线/仓库尚未公开时零报错不打扰；
- * - 支持用户点击版本号手动触发检查并展示清晰反馈。
+ * - 优先走本机后端 /api/v1/system/update/check（识别是否支持 Windows 应用内一键热替换），失败时回退前端直连；
+ * - 启动 3 秒后后台静默检查一次，失败/离线时零报错不打扰；
+ * - 支持用户点击左上角版本号手动触发检查。
  */
 export function useUpdateCheck(currentVersion: string): UpdateCheckState {
   const [checking, setChecking] = useState(false);
   const [hasUpdate, setHasUpdate] = useState(false);
+  const [canSelfUpdate, setCanSelfUpdate] = useState(true);
   const [latestVersion, setLatestVersion] = useState('');
   const [releaseUrl, setReleaseUrl] = useState(BRAND_CONFIG.releasesUrl);
   const [releaseNotes, setReleaseNotes] = useState('');
@@ -46,8 +58,37 @@ export function useUpdateCheck(currentVersion: string): UpdateCheckState {
       setChecking(true);
       if (manual) setStatusText('正在检查最新版本…');
       const controller = new AbortController();
-      const timer = window.setTimeout(() => controller.abort(), 5000);
+      const timer = window.setTimeout(() => controller.abort(), 8000);
       try {
+        // 1. 优先通过后端更新检查接口（可准确判断 Windows 单文件热更新能力）
+        const backendRes = await fetch('/api/v1/system/update/check', {
+          credentials: 'include',
+          signal: controller.signal,
+        }).catch(() => null);
+
+        if (backendRes && backendRes.ok) {
+          const data = (await backendRes.json()) as BackendUpdateCheckResponse;
+          const tag = String(data.latest_version || '').trim();
+          if (tag) {
+            const normTag = tag.startsWith('v') ? tag : `v${tag}`;
+            setLatestVersion(normTag);
+            if (data.release_url) setReleaseUrl(data.release_url);
+            if (data.release_notes) setReleaseNotes(data.release_notes.slice(0, 600));
+            setCanSelfUpdate(Boolean(data.can_self_update));
+            if (data.has_update || isNewerVersion(currentVersion, normTag)) {
+              setHasUpdate(true);
+              setStatusText(`发现新版本 ${normTag}`);
+            } else {
+              setHasUpdate(false);
+              if (manual) {
+                setStatusText(`当前已是最新版本（${currentVersion.startsWith('v') ? currentVersion : `v${currentVersion}`}）`);
+              }
+            }
+            return;
+          }
+        }
+
+        // 2. 兜底：浏览器直连 GitHub Releases API
         const res = await fetch(BRAND_CONFIG.latestReleaseApiUrl, {
           headers: { Accept: 'application/vnd.github+json' },
           signal: controller.signal,
@@ -62,16 +103,19 @@ export function useUpdateCheck(currentVersion: string): UpdateCheckState {
           if (manual) setStatusText('当前已是最新版本');
           return;
         }
-        setLatestVersion(tag.startsWith('v') ? tag : `v${tag}`);
+        const normTag = tag.startsWith('v') ? tag : `v${tag}`;
+        setLatestVersion(normTag);
         if (data.html_url) setReleaseUrl(data.html_url);
         if (data.body) setReleaseNotes(data.body.slice(0, 600));
 
-        if (isNewerVersion(currentVersion, tag)) {
+        if (isNewerVersion(currentVersion, normTag)) {
           setHasUpdate(true);
-          setStatusText(`发现新版本 ${tag.startsWith('v') ? tag : `v${tag}`}`);
+          setStatusText(`发现新版本 ${normTag}`);
         } else {
           setHasUpdate(false);
-          if (manual) setStatusText(`当前已是最新版本（${currentVersion.startsWith('v') ? currentVersion : `v${currentVersion}`}）`);
+          if (manual) {
+            setStatusText(`当前已是最新版本（${currentVersion.startsWith('v') ? currentVersion : `v${currentVersion}`}）`);
+          }
         }
       } catch {
         if (manual) setStatusText('检查更新暂不可用（请确认网络可访问 GitHub）');
@@ -90,5 +134,5 @@ export function useUpdateCheck(currentVersion: string): UpdateCheckState {
     return () => window.clearTimeout(timer);
   }, [checkNow]);
 
-  return { checking, hasUpdate, latestVersion, releaseUrl, releaseNotes, statusText, checkNow };
+  return { checking, hasUpdate, canSelfUpdate, latestVersion, releaseUrl, releaseNotes, statusText, checkNow };
 }

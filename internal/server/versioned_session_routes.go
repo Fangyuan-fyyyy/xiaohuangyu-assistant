@@ -45,6 +45,14 @@ func (s *Server) mountVersionedSession(r chi.Router) {
 	})
 	r.Group(func(r chi.Router) {
 		r.Use(s.Auth.Middleware)
+		r.Use(auth.RejectAPIKey)
+		r.Use(auth.RequireAuth)
+		r.Use(auth.RequireAdmin)
+		r.Get("/api/v1/system/update/check", s.systemUpdateCheck)
+		r.Post("/api/v1/system/update/apply", s.systemUpdateApply)
+	})
+	r.Group(func(r chi.Router) {
+		r.Use(s.Auth.Middleware)
 		r.Use(auth.RequireAuth)
 		r.Use(auth.RequireAdmin)
 		r.Post("/api/v1/admin/password", s.changeAdminPassword)
