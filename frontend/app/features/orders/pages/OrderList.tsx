@@ -102,14 +102,14 @@ const OrderList: React.FC = () => {
 
   return (
     <div className="min-w-0 space-y-8 animate-fade-in">
-      <PageHeader title="订单管理" description="同步全部店铺闲鱼订单，支持未付款改价、虚拟自动/手动发货与实物单防误发保护。">
+      <PageHeader title="订单管理" description="实时自动接收新产生订单（支持未付款改价、虚拟秒发与实物防误发保护）；已开通鱼小铺的账号也可拉取历史旧单。">
         <div className="flex items-center gap-2.5">
-            <button onClick={loadOrders} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-muted hover:bg-canvas hover:text-ink transition-colors shadow-xs" title="刷新订单">
+            <button onClick={loadOrders} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-muted hover:bg-canvas hover:text-ink transition-colors shadow-xs" title="刷新本地订单列表">
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
-            <button onClick={handleSync} className="xhy-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold">
+            <button onClick={handleSync} title="拉取历史旧订单（需闲鱼号已开通鱼小铺；新订单会自动实时入库无需手动点此同步）" className="xhy-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold">
                 <Truck className="w-4 h-4 text-amber-300" />
-                一键同步订单
+                同步历史订单
             </button>
         </div>
       </PageHeader>
@@ -155,8 +155,8 @@ const OrderList: React.FC = () => {
                         <div className="mt-3 text-sm font-bold text-gray-900">暂无订单数据</div>
                         <p className="mt-1 text-xs leading-relaxed text-gray-500">
                           {searchText || filter !== 'all' || accountFilter !== 'all'
-                            ? '当前筛选条件下没有匹配订单，可清空筛选条件或重新同步。'
-                            : '接入闲鱼店铺后，点击下方按钮一键同步历史及实时订单，支持在线改价与发货。'}
+                            ? '当前筛选条件下没有匹配订单，可清空筛选条件后再试。'
+                            : '软件保持挂机期间，买家新拍下或付款的订单会自动实时显示在此处并触发自动发货（无需手动同步）。若您的账号已开通闲鱼「鱼小铺」，也可点击下方拉取历史旧订单。'}
                         </p>
                         <button
                           type="button"
@@ -164,7 +164,7 @@ const OrderList: React.FC = () => {
                           className="xhy-btn-primary mt-4 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
                         >
                           <Truck className="h-3.5 w-3.5 text-amber-300" />
-                          一键同步订单
+                          同步历史旧单（需鱼小铺）
                         </button>
                       </div>
                     )}

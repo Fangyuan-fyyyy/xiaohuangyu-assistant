@@ -3,7 +3,7 @@ import type { Order } from './api';
 import { adjustOrderPrice,deleteOrder,manualShipOrder,syncOrders,syncSingleOrder,updateOrder } from './api';
 import { parseAdjustPriceInput } from './priceInput';
 import { OrderRefreshStillRunningError } from './refreshErrors';
-import { formatOrderSyncResult } from './syncResult';
+import { formatOrderSyncResult, friendlyNonMerchantSyncTip, isNonMerchantOrderSyncError } from './syncResult';
 
 // OrderShipMode 表示订单发货操作的两种业务模式。
 export type OrderShipMode = 'status_only' | 'full_delivery';
@@ -109,7 +109,13 @@ export interface OrderActionsState {
 }
 
 // orderErrorMessage 将未知异常转换为稳定的订单动作提示。
-const orderErrorMessage = (error: unknown, fallback: string): string => error instanceof Error ? error.message : fallback;
+const orderErrorMessage = (error: unknown, fallback: string): string => {
+  const raw = error instanceof Error ? error.message : fallback;
+  if (isNonMerchantOrderSyncError(raw)) {
+    return friendlyNonMerchantSyncTip();
+  }
+  return raw;
+};
 
 // useOrderActions 集中管理订单同步、发货、编辑、删除和弹窗生命周期。
 export const useOrderActions = ({ orders, page, accountFilter, filter, searchText = '', setPage, loadOrders }: OrderActionsOptions): OrderActionsState => {
