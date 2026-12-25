@@ -225,10 +225,10 @@ func (c *Cookies) CreateOwned(ctx context.Context, cookieID, cookieValue string,
 		return err
 	}
 	// res、err 用于本次流程后续判断的res、err
-	// 新接入账号默认 consign_proof_mode='none'（不向官方确认发货凭证写入网盘/正文，避免触发 HIT_SENSITIVE_WORD）。
+	// 新接入账号默认 consign_proof_mode='none' 且开启 240 分钟（4小时）全回复真人接管静默，开箱防敏防抢话。
 	res, err := c.DB.ExecContext(ctx,
-		dialectInsertIgnorePrefix(c.Dialect)+` INTO cookies (id, value, user_id, consign_proof_mode, updated_at)
-		 VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)`+dialectInsertIgnore(c.Dialect, []string{"id"}),
+		dialectInsertIgnorePrefix(c.Dialect)+` INTO cookies (id, value, user_id, consign_proof_mode, manual_takeover_minutes, manual_takeover_scope, updated_at)
+		 VALUES (?, ?, ?, ?, 240, 'all', CURRENT_TIMESTAMP)`+dialectInsertIgnore(c.Dialect, []string{"id"}),
 		cookieID, encrypted, userID, ConsignProofModeNone)
 	if err != nil {
 		return err

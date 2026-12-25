@@ -66,7 +66,7 @@ namespace XiaoHuangYuFreeTray
 
                 _trayIcon = new NotifyIcon();
                 _trayIcon.Icon = LoadOwnIcon();
-                _trayIcon.Text = "小皇鱼助手 v1.3.0 · 运行中";
+                _trayIcon.Text = "小皇鱼助手 v1.3.1 · 运行中";
                 _trayIcon.ContextMenuStrip = menu;
                 _trayIcon.Visible = true;
                 _trayIcon.DoubleClick += (s, e) => OpenBrowser(BaseUrl);

@@ -146,7 +146,7 @@ func parseDBURL(raw string) (driverName, Dialect, string, error) {
 
 // sqliteDSN 构造 SQLite DSN，开启 WAL/foreign_keys/busy_timeout/synchronous。
 func sqliteDSN(path string) string {
-	return fmt.Sprintf("file:%s?_pragma=journal_mode(WAL)&_pragma=foreign_keys(ON)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)", path)
+	return fmt.Sprintf("file:%s?_pragma=journal_mode(WAL)&_pragma=foreign_keys(ON)&_pragma=busy_timeout(15000)&_pragma=synchronous(NORMAL)", path)
 }
 
 // mysqlDSN 强制启用应用依赖的两个连接选项：
