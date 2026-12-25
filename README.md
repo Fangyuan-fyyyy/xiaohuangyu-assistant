@@ -118,7 +118,7 @@
 ## 3 分钟极速上手
 
 ### Step 1 · 下载解压，双击即开
-1. 前往 [**Releases 最新版页面**](https://github.com/Fangyuan-fyyyy/xiaohuangyu-assistant/releases/latest) 下载 `xiaohuangyu-windows-v1.2.0.zip`（约 11.4 MB）；
+1. 前往 [**Releases 最新版页面**](https://github.com/Fangyuan-fyyyy/xiaohuangyu-assistant/releases/latest) 下载最新 `xiaohuangyu-windows-v1.2.1.zip`（约 11.4 MB）；
 2. **右键「全部解压」** 到任意文件夹（如 `D:\小皇鱼助手\`，切勿直接在压缩包预览窗口里双击）；
 3. 双击 **`一键启动小皇鱼助手.bat`**，等待 2 秒自动弹出浏览器并免密进入工作台。
 

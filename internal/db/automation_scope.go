@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 )
@@ -97,4 +98,99 @@ func matchAccountScopeRules(rules []AutomationRule, itemID, triggerType string) 
 		return groupMatched
 	}
 	return confirmedDeliveryRules(allItemsMatched, triggerType)
+}
+
+// isKnownPhysicalItem 检查本地商品扩展信息是否显式标记为实体商品（is_virtual=false）。
+// 用于在买家拍下实体商品时拦截全店通用虚拟自动发货兜底，防止把快递实物单误点为无需物流虚拟发货。
+func (a *AutomationRules) isKnownPhysicalItem(ctx context.Context, cookieID, itemID string) bool {
+	cookieID = strings.TrimSpace(cookieID)
+	itemID = strings.TrimSpace(itemID)
+	if a == nil || a.DB == nil || cookieID == "" || itemID == "" {
+		return false
+	}
+	var detailRaw string
+	err := a.DB.QueryRowContext(ctx,
+		`SELECT COALESCE(item_detail,'') FROM item_info WHERE cookie_id=? AND item_id=? AND deleted_at IS NULL`,
+		cookieID, itemID,
+	).Scan(&detailRaw)
+	if err != nil || strings.TrimSpace(detailRaw) == "" {
+		return false
+	}
+	var detail struct {
+		IsVirtual *bool `json:"is_virtual"`
+	}
+	if json.Unmarshal([]byte(detailRaw), &detail) != nil || detail.IsVirtual == nil {
+		return false
+	}
+	return !*detail.IsVirtual
+}
+
+// ExcludeItemFromAccountPaidRules 在实体商品发布成功后，自动把该 itemID 加入该账号所有全店通用付款发货规则的 exclude_item_ids 排除名单。
+func (a *AutomationRules) ExcludeItemFromAccountPaidRules(ctx context.Context, userID int64, cookieID, itemID string) error {
+	cookieID = strings.TrimSpace(cookieID)
+	itemID = strings.TrimSpace(itemID)
+	if a == nil || a.DB == nil || cookieID == "" || itemID == "" {
+		return nil
+	}
+	rows, err := a.DB.QueryContext(ctx, `
+SELECT id, COALESCE(config_json,'{}')
+  FROM automation_rules
+ WHERE deleted_at IS NULL
+   AND user_id=?
+   AND cookie_id=?
+   AND item_id=''
+   AND trigger_type='order_paid'`, userID, cookieID)
+	if err != nil {
+		return err
+	}
+	type rulePatch struct {
+		id         int64
+		configJSON string
+	}
+	patches := make([]rulePatch, 0)
+	for rows.Next() {
+		var id int64
+		var cfgRaw string
+		if scanErr := rows.Scan(&id, &cfgRaw); scanErr != nil {
+			_ = rows.Close()
+			return scanErr
+		}
+		scope, _ := parseRuleScopeConfig(cfgRaw)
+		// 仅更新全店通用规则（未指定分组 item_ids），且尚未包含该 itemID。
+		if hasAnyTrimmedID(scope.ItemIDs) || containsTrimmedID(scope.ExcludeItemIDs, itemID) {
+			continue
+		}
+		rawMap := map[string]any{}
+		if strings.TrimSpace(cfgRaw) != "" {
+			_ = json.Unmarshal([]byte(cfgRaw), &rawMap)
+		}
+		nextExcludes := make([]string, 0, len(scope.ExcludeItemIDs)+1)
+		for _, existing := range scope.ExcludeItemIDs {
+			trimmed := strings.TrimSpace(existing)
+			if trimmed != "" {
+				nextExcludes = append(nextExcludes, trimmed)
+			}
+		}
+		nextExcludes = append(nextExcludes, itemID)
+		rawMap["exclude_item_ids"] = nextExcludes
+		encoded, marshalErr := json.Marshal(rawMap)
+		if marshalErr != nil {
+			continue
+		}
+		patches = append(patches, rulePatch{id: id, configJSON: string(encoded)})
+	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		_ = rows.Close()
+		return rowsErr
+	}
+	_ = rows.Close()
+	for _, p := range patches {
+		if _, execErr := a.DB.ExecContext(ctx,
+			`UPDATE automation_rules SET config_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`,
+			p.configJSON, p.id,
+		); execErr != nil {
+			return execErr
+		}
+	}
+	return nil
 }

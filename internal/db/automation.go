@@ -281,7 +281,19 @@ func (a *AutomationRules) Match(ctx context.Context, cookieID, itemID, triggerTy
 	if err != nil {
 		return nil, err
 	}
-	return highestPriorityRule(matchAccountScopeRules(out, itemID, triggerType)), nil
+	matched := matchAccountScopeRules(out, itemID, triggerType)
+	// 若当前订单对应本地已知实体商品（is_virtual=false），禁止回退触发全店通用虚拟自动发货（仅显式分组指定时才放行）。
+	if triggerType == "order_paid" && itemID != "" && len(matched) > 0 && a.isKnownPhysicalItem(ctx, cookieID, itemID) {
+		filtered := make([]AutomationRule, 0, len(matched))
+		for _, r := range matched {
+			scope, _ := parseRuleScopeConfig(r.ConfigJSON)
+			if hasAnyTrimmedID(scope.ItemIDs) {
+				filtered = append(filtered, r)
+			}
+		}
+		matched = filtered
+	}
+	return highestPriorityRule(matched), nil
 }
 
 // highestPriorityRule 封装highest优先级规则业务协调。

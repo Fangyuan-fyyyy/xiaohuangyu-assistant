@@ -315,6 +315,12 @@ func (p *ItemPublishPort) publish(ctx context.Context, input itemapp.PublishInpu
 	if result == nil {
 		return itemapp.PublishOutcome{ResponseCookieErr: persistErr}, nil
 	}
+	// 实体商品发布成功后，自动将该商品加入该账号全店自动发货规则的排除名单，杜绝买家下单后被误当成虚拟单自动发货。
+	if !isVirtual && strings.TrimSpace(result.ItemID) != "" && p.store != nil && p.store.Automation != nil {
+		if excludeErr := p.store.Automation.ExcludeItemFromAccountPaidRules(ctx, input.UserID, input.CookieID, result.ItemID); excludeErr != nil && p.logger != nil {
+			p.logger.Warn("实体商品自动写入全店发货排除名单失败", "cookie_id", input.CookieID, "item_id", result.ItemID, "err", excludeErr)
+		}
+	}
 	return itemapp.PublishOutcome{Result: &itemapp.PublishResult{
 		ItemID: result.ItemID, ItemURL: result.ItemURL, Title: result.Title, PriceText: result.PriceText,
 		CategoryID: result.CategoryID, CategoryName: result.CategoryName, ImageURL: result.ImageURL,

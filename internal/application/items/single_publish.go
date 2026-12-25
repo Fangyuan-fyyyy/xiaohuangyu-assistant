@@ -275,12 +275,17 @@ func (svc *Service) PublishSingle(ctx context.Context, input PublishInput) (Publ
 	if err != nil || outcome.Result == nil || strings.TrimSpace(outcome.Result.ItemID) == "" {
 		return outcome, err
 	}
+	isVirtual := input.PostageMode != "fixed" && input.PostageCents <= 0
+	if input.IsVirtual != nil {
+		isVirtual = *input.IsVirtual
+	}
 	// detail 是供商品详情页使用的本地扩展信息；其中 RawData 仅进入受控数据库字段。
 	detail := map[string]any{
 		"item_image":    outcome.Result.ImageURL,
 		"web_url":       outcome.Result.ItemURL,
 		"category_name": outcome.Result.CategoryName,
 		"quantity":      outcome.Result.Quantity,
+		"is_virtual":    isVirtual,
 		"publish_raw":   outcome.Result.RawData,
 	}
 	// detailJSON 是商品扩展信息的 JSON 表示；序列化失败不应阻断远端结果回传。

@@ -831,7 +831,14 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
                   <select
                     className="w-full ios-input px-4 py-3 rounded-xl"
                     value={publishForm.is_virtual ? 'virtual' : 'physical'}
-                    onChange={e => setPublishForm({ ...publishForm, is_virtual: e.target.value === 'virtual' })}
+                    onChange={e => {
+                      const nextVirtual = e.target.value === 'virtual';
+                      setPublishForm({
+                        ...publishForm,
+                        is_virtual: nextVirtual,
+                        postage_mode: !nextVirtual && publishForm.postage_mode === 'none' ? 'free' : publishForm.postage_mode,
+                      });
+                    }}
                   >
                     <option value="virtual">虚拟商品（无需物流）</option>
                     <option value="physical">实体商品（需寄快递）</option>
@@ -852,7 +859,7 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
                     <option value="free">包邮</option>
                     <option value="distance">按距离计费</option>
                     <option value="fixed">一口价邮费</option>
-                    <option value="none">无需邮寄</option>
+                    {publishForm.is_virtual && <option value="none">无需邮寄</option>}
                   </select>
                 </div>
               </div>
@@ -862,9 +869,18 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
                   <input className="w-full ios-input px-4 py-3 rounded-xl" placeholder="例如 8.00" value={publishForm.postage} onChange={/* 当前回调处理用户交互或异步状态变化。 */ e => setPublishForm({...publishForm, postage: e.target.value})} />
                 </div>
               )}
-			  <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-3">
+			  <div className={`rounded-2xl border p-4 space-y-3 ${!publishForm.is_virtual && !publishLocation ? 'border-amber-300 bg-amber-50/70' : 'border-sky-200 bg-sky-50'}`}>
 				<div className="flex items-center justify-between gap-3">
-				  <div><div className="text-sm font-extrabold text-gray-900">发货地（可选）</div><p className="mt-1 text-xs text-sky-800">虚拟商品无需发货地；发布失败时可再定位并作为补充信息提交。</p></div>
+				  <div>
+				    <div className="text-sm font-extrabold text-gray-900">
+				      {publishForm.is_virtual ? '发货地（可选）' : '发货地（实体商品必填 *）'}
+				    </div>
+				    <p className={`mt-1 text-xs ${!publishForm.is_virtual && !publishLocation ? 'text-amber-800' : 'text-sky-800'}`}>
+				      {publishForm.is_virtual
+				        ? '虚拟商品无需发货地；发布失败时可再定位并作为补充信息提交。'
+				        : '实体快递商品必须选择发货地；发布成功后系统会自动将该商品加入「全店自动发货排除名单」，防止误发虚拟资料。'}
+				    </p>
+				  </div>
 					<div className="flex flex-wrap justify-end gap-2">
 					  <button type="button" disabled={locationLoading || !publishForm.cookie_id} onClick={/* currentLocationClickAction 获取设备当前位置附近的高德发货地。 */ () => void locateForPublish(false)} className="ios-btn-primary flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold disabled:opacity-50">
 					    <LocateFixed className="h-4 w-4" />{locationLoading ? '定位中...' : '获取当前位置'}

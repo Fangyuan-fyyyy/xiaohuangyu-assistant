@@ -340,6 +340,8 @@ export const useItemActions = ({ selectedAccount, setSelectedAccount, setItems, 
     if (publishForm.specs.length === 0 && !publishForm.price.trim()) return alert('请填写商品价格');
     if (publishForm.specs.length === 0 && (!publishForm.quantity || Number(publishForm.quantity) <= 0)) return alert('库存数量必须大于 0');
     if (publishForm.images.length === 0) return alert('至少上传 1 张商品图片');
+    if (!publishForm.is_virtual && publishForm.postage_mode === 'none') return alert('实体商品不能选择「无需邮寄」，请切换为包邮或一口价邮费');
+    if (!publishForm.is_virtual && !publishLocation) return alert('发布实体商品必须先选择「发货地」（点击获取当前位置或手动选择）');
     if (publishForm.postage_mode === 'fixed' && !publishForm.postage.trim()) return alert('请填写一口价邮费');
     setPublishing(true);
     try {
@@ -355,10 +357,14 @@ export const useItemActions = ({ selectedAccount, setSelectedAccount, setItems, 
       setPublishLocations([]);
       setPublishLocation(null);
       if (result?.item_id) {
-        // publishedItem 保存发布成功后用于打开规则配置的商品摘要。
-        const publishedItem: Item = { id: result.item_id, cookie_id: publishForm.cookie_id, item_id: result.item_id, item_title: result.item_title || publishForm.title, item_price: result.item_price || publishForm.price, item_image: result.item_image };
-        onConfigureDelivery(publishedItem);
-        alert('商品发布成功，ID: ' + result.item_id + '，已为你打开发货规则配置');
+        if (publishForm.is_virtual === false) {
+          alert('实体商品发布成功（ID: ' + result.item_id + '）！已自动加入「全店自动发货排除名单」，买家拍下后不会误触发虚拟自动发货。');
+        } else {
+          // publishedItem 保存发布成功后用于打开规则配置的商品摘要。
+          const publishedItem: Item = { id: result.item_id, cookie_id: publishForm.cookie_id, item_id: result.item_id, item_title: result.item_title || publishForm.title, item_price: result.item_price || publishForm.price, item_image: result.item_image };
+          onConfigureDelivery(publishedItem);
+          alert('商品发布成功，ID: ' + result.item_id + '，已为你打开发货规则配置');
+        }
       } else {
         alert('商品发布成功');
       }

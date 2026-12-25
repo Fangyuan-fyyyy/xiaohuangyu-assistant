@@ -247,6 +247,9 @@ func (c *ClientImpl) PublishItem(ctx context.Context, cookiesStr string, req Pub
 		}
 		if err != nil {
 			if errors.Is(err, ErrPublishCategoryUnrecognized) {
+				if !req.Virtual {
+					return nil, errors.New("实体商品未能自动识别类目，请先在类目栏输入关键词手动选择实物类目（防止误落入虚拟类目导致买家无法填写收货地址）")
+				}
 				category = fallbackPublishCategory(DefaultVirtualPublishCategory())
 			} else {
 				return nil, err
