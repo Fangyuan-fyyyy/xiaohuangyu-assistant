@@ -1,5 +1,5 @@
-import { Loader2,QrCode } from 'lucide-react';
-import React,{ Suspense,useState } from 'react';
+import { AlertTriangle,ArrowRight,Loader2,QrCode,Zap } from 'lucide-react';
+import React,{ Suspense,useEffect,useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AccountDetail } from '../api';
 import {
@@ -45,6 +45,29 @@ const AccountList: React.FC<AccountListProps> = ({ accountEditModal: AccountEdit
   const [editingAccount, setEditingAccount] = useState<AccountDetail | null>(null);
   // taskAccount 保存当前打开自动化任务弹窗的账号。
   const [taskAccount, setTaskAccount] = useState<AccountDetail | null>(null);
+  // paidRulesCheck 静默检查是否已配置启用中的付款后自动发货规则，防止新手扫完码漏配规则导致下单未自动发。
+  const [paidRulesCheck, setPaidRulesCheck] = useState<{ loaded: boolean; enabledCount: number }>({
+    loaded: false,
+    enabledCount: 0,
+  });
+
+  useEffect(() => {
+    if (accounts.length === 0) return;
+    let cancelled = false;
+    fetch('/api/v1/automation-rules?trigger_type=order_paid&status=enabled&page=1&page_size=5', {
+      credentials: 'include',
+    })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (cancelled || !data) return;
+        const count = typeof data.total === 'number' ? data.total : Array.isArray(data.items) ? data.items.length : Array.isArray(data.data) ? data.data.length : 0;
+        setPaidRulesCheck({ loaded: true, enabledCount: count });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [accounts.length]);
 
   // 编辑表单状态。
   // editForm 保存编辑弹窗中的账号草稿。
@@ -277,6 +300,37 @@ const AccountList: React.FC<AccountListProps> = ({ accountEditModal: AccountEdit
           <p className="mt-2 text-[11.5px] text-muted truncate">当前筛选显示 {filteredAccounts.length} / {accounts.length} 个账号</p>
         </div>
       </div>
+
+      {/* 防漏发闭环自检条：仅当已登号但漏开自动发货开关或未建付款发货规则时浮出，全部就绪后自动静默隐藏 */}
+      {accounts.length > 0 && (autoDeliverCount === 0 || (paidRulesCheck.loaded && paidRulesCheck.enabledCount === 0)) && (
+        <div className="flex flex-col gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-amber-950">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div>
+              <span className="font-semibold">自动秒发自检提醒：</span>
+              {autoDeliverCount === 0
+                ? '您已接入闲鱼号，但尚未在「账号设置」里开启「自动确认发货」开关；开启并配好规则后买家付款才能 3 秒自动秒发。'
+                : '账号已就绪，还差最后一步：去「回复与发货」新建一条「付款后自动发货」规则绑定您的网盘/卡密库存。'}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (autoDeliverCount === 0 && accounts[0]) {
+                void openEditModal(accounts[0]);
+              } else {
+                window.history.pushState({}, '', '/app/rules');
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }
+            }}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-xs transition hover:bg-amber-400"
+          >
+            <Zap className="h-3.5 w-3.5" />
+            {autoDeliverCount === 0 ? '一键去开自动发货' : '去配第一条发货规则'}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Account Grid */}
       <div className="grid grid-cols-1 gap-6">

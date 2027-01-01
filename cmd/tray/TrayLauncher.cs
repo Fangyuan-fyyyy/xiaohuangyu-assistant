@@ -66,7 +66,7 @@ namespace XiaoHuangYuFreeTray
 
                 _trayIcon = new NotifyIcon();
                 _trayIcon.Icon = LoadOwnIcon();
-                _trayIcon.Text = "小皇鱼助手 v1.3.1 · 运行中";
+                _trayIcon.Text = "小皇鱼助手 · 后台静默托管中";
                 _trayIcon.ContextMenuStrip = menu;
                 _trayIcon.Visible = true;
                 _trayIcon.DoubleClick += (s, e) => OpenBrowser(BaseUrl);
@@ -138,6 +138,7 @@ namespace XiaoHuangYuFreeTray
                     CreateNoWindow = true,
                     WindowStyle = ProcessWindowStyle.Hidden
                 };
+                psi.EnvironmentVariables["XHY_SUPERVISED_BAT"] = "1";
                 var proc = Process.Start(psi);
                 if (proc != null)
                 {
@@ -146,6 +147,19 @@ namespace XiaoHuangYuFreeTray
                     {
                         if (!_exiting)
                         {
+                            int exitCode = 0;
+                            try { exitCode = proc.ExitCode; } catch { }
+                            if (exitCode == 42)
+                            {
+                                Thread.Sleep(250);
+                                if (!_exiting)
+                                {
+                                    StartServer();
+                                    WaitUntilReady();
+                                    ShowTip("已完成一键自动热更新，新版本正在后台继续托管。");
+                                }
+                                return;
+                            }
                             Thread.Sleep(3000);
                             if (!_exiting && !IsHealthy()) StartServer();
                         }

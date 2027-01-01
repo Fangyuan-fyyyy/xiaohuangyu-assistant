@@ -45,6 +45,13 @@ type AccountTaskClient interface {
 	PolishItem(ctx context.Context, cookiesStr, itemID string) (*mtop.AccountTaskResult, error)
 }
 
+// AccountPolishVerifier 是支持账号级一键擦亮与真实状态二次核验的可选客户端契约（生产 *mtop.ClientImpl 默认实现）。
+type AccountPolishVerifier interface {
+	FetchPolishState(ctx context.Context, cookiesStr string) (*mtop.PolishState, error)
+	PolishAccount(ctx context.Context, cookiesStr string, doTask bool) (*mtop.AccountTaskResult, error)
+	FetchItemsPage(ctx context.Context, cookiesStr string, pageNumber, pageSize int) (*mtop.ItemListResult, error)
+}
+
 // accountTaskCookieWriter 表示能够保留 Cookie 快照 metadata 的账号任务写回能力。
 type accountTaskCookieWriter interface {
 	// UpdateRenewalCookie 保存平台响应产生的 Cookie 与完整 metadata。
@@ -570,6 +577,9 @@ func (c *accountTaskCoordinator) runAutoPolish(ctx context.Context, settings db.
 	if err != nil {
 		return summary, errors.Join(err, c.finishAccountTaskRun(ctx, runKey, "failed", 0, 1, err.Error(), time.Now().UTC().Add(10*time.Minute).Unix()))
 	}
+	if verifier, ok := c.client().(AccountPolishVerifier); ok {
+		return c.executeVerifiedAccountPolish(ctx, settings, date, runKey, &credential, verifier)
+	}
 	// items、err 保存每日擦亮使用的商品全集和平台查询错误；通用商品查询已统一识别成功但无 cardList 的空商品响应。
 	items, err := c.client().FetchAllItems(credential.requestContext, credential.cookieValue, polishItemPageSize, polishItemMaxPages)
 	if err != nil {
@@ -663,6 +673,89 @@ func (c *accountTaskCoordinator) runAutoPolish(ctx context.Context, settings db.
 		return summary, fmt.Errorf("%d 个商品擦亮失败: %s", summary.Failed, lastError)
 	}
 	return summary, nil
+}
+
+// executeVerifiedAccountPolish 执行账号级一键擦亮并二次核验平台 hasPolish 状态（支持普通个人号 doTask=true 与鱼小铺 doTask=false）。
+func (c *accountTaskCoordinator) executeVerifiedAccountPolish(
+	ctx context.Context,
+	settings db.AccountTaskSettings,
+	date, runKey string,
+	credential *accountTaskCredentialSession,
+	verifier AccountPolishVerifier,
+) (AccountTaskSummary, error) {
+	summary := AccountTaskSummary{TaskType: TaskAutoPolish, Found: 1}
+	retryLater := func() int64 { return time.Now().UTC().Add(10 * time.Minute).Unix() }
+
+	failWithCookie := func(current string, cause error) (AccountTaskSummary, error) {
+		_, persistErr := c.persistTaskCookieSession(ctx, settings.CookieID, current, "", credential)
+		summary.Failed = 1
+		msg := errorString(cause)
+		finishErr := c.finishAccountTaskRun(ctx, runKey, "failed", 0, 1, msg, retryLater())
+		return summary, errors.Join(cause, persistErr, finishErr)
+	}
+
+	completeSuccess := func(found, succ int, msg string) (AccountTaskSummary, error) {
+		summary.Found = found
+		summary.Success = succ
+		summary.Message = msg
+		if markErr := c.repository.MarkPolished(ctx, settings.CookieID, date, time.Now().UTC().Unix()); markErr != nil {
+			pErr := fmt.Errorf("保存商品擦亮日期: %w", markErr)
+			return summary, errors.Join(pErr, c.quarantineAccountTaskRun(ctx, runKey, succ, 0, pErr))
+		}
+		if finishErr := c.finishAccountTaskRun(ctx, runKey, "success", succ, 0, msg, 0); finishErr != nil {
+			return summary, finishErr
+		}
+		return summary, nil
+	}
+
+	before, err := verifier.FetchPolishState(credential.requestContext, credential.cookieValue)
+	if err != nil {
+		return failWithCookie(credential.cookieValue, err)
+	}
+	current, cookieErr := c.persistTaskCookieSession(ctx, settings.CookieID, credential.cookieValue, before.UpdatedCookies, credential)
+	if cookieErr != nil {
+		return summary, errors.Join(cookieErr, c.quarantineAccountTaskRun(ctx, runKey, 0, 0, cookieErr))
+	}
+	if before.Polished {
+		return completeSuccess(1, 1, "平台显示今天已经擦亮")
+	}
+
+	res, err := verifier.PolishAccount(credential.requestContext, current, before.AccountType == mtop.PolishAccountNormal)
+	if err != nil {
+		return failWithCookie(current, err)
+	}
+	current, cookieErr = c.persistTaskCookieSession(ctx, settings.CookieID, current, res.UpdatedCookies, credential)
+	if cookieErr != nil {
+		return summary, errors.Join(cookieErr, c.quarantineAccountTaskRun(ctx, runKey, 0, 0, cookieErr))
+	}
+
+	after, err := verifier.FetchPolishState(credential.requestContext, current)
+	if err != nil {
+		return failWithCookie(current, fmt.Errorf("擦亮请求已发送，但核实状态失败: %w", err))
+	}
+	current, cookieErr = c.persistTaskCookieSession(ctx, settings.CookieID, current, after.UpdatedCookies, credential)
+	if cookieErr != nil {
+		return summary, errors.Join(cookieErr, c.quarantineAccountTaskRun(ctx, runKey, 0, 0, cookieErr))
+	}
+
+	if !after.Polished {
+		page, pageErr := verifier.FetchItemsPage(credential.requestContext, current, 1, polishItemPageSize)
+		if pageErr != nil {
+			return failWithCookie(current, fmt.Errorf("擦亮后状态未变化，且读取在售商品失败: %w", pageErr))
+		}
+		if _, pErr := c.persistTaskCookieSession(ctx, settings.CookieID, current, page.UpdatedCookies, credential); pErr != nil {
+			return summary, errors.Join(pErr, c.quarantineAccountTaskRun(ctx, runKey, 0, 0, pErr))
+		}
+		if len(page.Items) == 0 && page.TotalPages <= 1 && page.ReportedTotalCount <= page.CurrentCount {
+			return completeSuccess(0, 0, "账号当前没有在售商品，无需擦亮")
+		}
+		return failWithCookie(current, errors.New("平台受理了擦亮请求，但状态仍显示未擦亮，请在闲鱼手机端确认"))
+	}
+
+	if res.AlreadyDone {
+		return completeSuccess(1, 1, "平台显示今天已经擦亮")
+	}
+	return completeSuccess(1, 1, "已擦亮，平台状态已确认")
 }
 
 // persistTaskCookieSession 保存 credential 收到的响应；ctx 控制存储，账号和旧新值用于兼容客户端。

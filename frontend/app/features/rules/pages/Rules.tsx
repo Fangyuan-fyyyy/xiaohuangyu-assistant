@@ -330,6 +330,77 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
       : '编辑默认回复';
 
 
+  // 模拟买家试聊沙盘状态（仅本地确定性实时预览，零后端写入与零额外请求）
+  const [sandboxText, setSandboxText] = useState('');
+  const [sandboxItemId, setSandboxItemId] = useState('');
+
+  const sandboxResult = useMemo(() => {
+    const msg = sandboxText.trim();
+    if (!msg) return null;
+    const msgLower = msg.toLowerCase();
+
+    const matchesRule = (rule: ReplyRule): string | null => {
+      const exprs = rule.expressions?.length ? rule.expressions : (rule.keyword ? [rule.keyword] : []);
+      for (const raw of exprs) {
+        const expr = (raw || '').trim();
+        if (!expr) continue;
+        if (rule.match_type === 'regexp') {
+          try {
+            if (new RegExp(expr, 'i').test(msg)) return expr;
+          } catch {
+            // 忽略编辑中的非法正则
+          }
+        } else if (msgLower.includes(expr.toLowerCase())) {
+          return expr;
+        }
+      }
+      return null;
+    };
+
+    // 优先匹配指定商品专属关键词规则，再匹配账号级通用关键词规则（与后端匹配优先级一致）
+    const itemScoped = sandboxItemId
+      ? replyRules.filter(r => {
+          const ids = r.item_ids?.length ? r.item_ids : (r.item_id ? [r.item_id] : []);
+          return ids.includes(sandboxItemId);
+        })
+      : [];
+    const accountScoped = replyRules.filter(r => {
+      const ids = r.item_ids?.length ? r.item_ids : (r.item_id ? [r.item_id] : []);
+      return ids.length === 0;
+    });
+
+    for (const candidate of [...itemScoped, ...accountScoped]) {
+      const hitExpr = matchesRule(candidate);
+      if (hitExpr) {
+        return {
+          kind: 'keyword' as const,
+          hitExpr,
+          rule: candidate,
+          preview:
+            candidate.type === 'image'
+              ? `[发送图片] ${candidate.image_url || (candidate.library_image_id ? `本地图片 #${candidate.library_image_id}` : '')}`
+              : candidate.reply_content || '(空回复)',
+        };
+      }
+    }
+
+    const activeAccId = selectedAccountId || accounts[0]?.id || '';
+    const def = activeAccId ? defaultReplies[activeAccId] : undefined;
+    if (def?.enabled) {
+      return {
+        kind: 'default' as const,
+        replyOnce: Boolean(def.reply_once),
+        preview:
+          def.reply_content ||
+          (def.reply_image_url ? `[发送图片] ${def.reply_image_url}` : '') ||
+          (def.reply_library_image_id ? `[发送图片] 本地图片 #${def.reply_library_image_id}` : '') ||
+          '(已开启默认回复)',
+      };
+    }
+
+    return { kind: 'silent' as const };
+  }, [sandboxText, sandboxItemId, replyRules, selectedAccountId, accounts, defaultReplies]);
+
   // cardTarget 是正在新建卡密的发货规格位置；variableKey 非空表示回填模板变量绑定。为空表示新建弹窗关闭。
   const [cardTarget, setCardTarget] = useState<{ /** index 是发货规格行号。 */ index: number; /** variableKey 是要回填的模板变量键。 */ variableKey?: string } | null>(null);
 
@@ -362,7 +433,7 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
 
   return (
     <div className="min-w-0 space-y-8 animate-fade-in">
-      <PageHeader title="自动化规则" description="系统通知卡片只进入自动化判断；买家消息进入关键词、默认或 AI 回复。">
+      <PageHeader title="回复与发货" description="系统通知卡片自动触发付款秒发/改价/求好评；买家聊天消息按「商品专属关键词 → 全店关键词 → 账号默认回复」顺序秒回。">
         <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
           <select
             value={selectedAccountId}
@@ -692,10 +763,76 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
       )}
 
       {activeTab === 'reply' && (
-        <section className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm">
-          <div className="flex items-center gap-2 text-sm text-blue-700 bg-blue-50 px-4 py-2 rounded-xl mb-5 w-fit">
-            <AlertCircle className="w-4 h-4" />
-            这里只处理买家用户消息；系统通知不会进入关键词或 AI 回复。
+        <section className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm space-y-5">
+          {/* 实时试聊沙盘：所配即所见，消除新手盲配不确定感 */}
+          <div className="rounded-2xl border border-line bg-canvas p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-ink">
+                <MessageCircle className="h-4 w-4 text-amber-600" />
+                <span>模拟买家试聊沙盘（输入一句话，实时测试会触发哪条回复）</span>
+              </div>
+              <span className="text-[11px] text-muted">仅本地即时预览 · 不发真实消息</span>
+            </div>
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              {replyModalItems.length > 0 && (
+                <select
+                  aria-label="试聊模拟关联商品"
+                  value={sandboxItemId}
+                  onChange={e => setSandboxItemId(e.target.value)}
+                  className="ios-input rounded-xl px-3 py-2 text-xs sm:w-56"
+                >
+                  <option value="">模拟普通会话（不限商品）</option>
+                  {replyModalItems.map(it => (
+                    <option key={it.item_id} value={it.item_id}>
+                      咨询商品：{it.item_title || it.item_id}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <input
+                type="text"
+                value={sandboxText}
+                onChange={e => setSandboxText(e.target.value)}
+                placeholder="输入买家可能问的话试试，例如：在吗 / 怎么发货 / 能便宜点吗"
+                className="ios-input flex-1 rounded-xl px-3.5 py-2 text-xs"
+              />
+            </div>
+            {sandboxResult && (
+              <div className="rounded-xl border border-line bg-surface px-3.5 py-3 text-xs space-y-1.5">
+                {sandboxResult.kind === 'keyword' && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2 font-bold text-emerald-700">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      <span>命中关键词规则：“{sandboxResult.hitExpr}”</span>
+                      {sandboxResult.rule.notify_manual && (
+                        <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[10.5px] text-orange-700">并通知人工接管</span>
+                      )}
+                    </div>
+                    <div className="whitespace-pre-wrap rounded-lg bg-canvas px-3 py-2 text-ink leading-relaxed">
+                      {sandboxResult.preview}
+                    </div>
+                  </>
+                )}
+                {sandboxResult.kind === 'default' && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2 font-bold text-blue-700">
+                      <Bot className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        未命中关键词 → 将触发「账号默认回复」{sandboxResult.replyOnce ? '（同一买家仅首句触发 1 次）' : ''}
+                      </span>
+                    </div>
+                    <div className="whitespace-pre-wrap rounded-lg bg-canvas px-3 py-2 text-ink leading-relaxed">
+                      {sandboxResult.preview}
+                    </div>
+                  </>
+                )}
+                {sandboxResult.kind === 'silent' && (
+                  <div className="font-semibold text-muted">
+                    未命中任何关键词，且当前账号未开启默认回复 → 系统将保持静默，等待真人客服回复。
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <div className="space-y-3">
             {replyRules.map(/* rule 是当前列表中待展示的关键词回复规则。 */ rule => {
@@ -764,7 +901,7 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
         <section className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm">
           <div className="flex items-center gap-2 text-sm text-blue-700 bg-blue-50 px-4 py-2 rounded-xl mb-5 w-fit">
             <AlertCircle className="w-4 h-4" />
-            默认回复只处理买家用户消息；关键词未命中且 AI 未接管时才会使用。
+            默认回复只处理买家聊天消息；当关键词未命中时作为首句接待兜底。
           </div>
           <div className="space-y-3">
             {visibleDefaultAccounts.map(/* 当前回调处理集合中的单个元素。 */ account => {

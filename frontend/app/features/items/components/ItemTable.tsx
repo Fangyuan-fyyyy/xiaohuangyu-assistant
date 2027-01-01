@@ -32,7 +32,7 @@ export interface ItemTableProps {
 }
 
 /** ItemTable 以表格形式展示商品，并逐列标出四类交易自动化规则的配置数量。 */
-const ItemTable: React.FC<ItemTableProps> = ({ items, rules, accountNickname, formatPrice, formatTime, aiStatusText, onConfigureDelivery, onOpenAISettings, onOpenStock, onEdit, onDelete, emptyText }) => {
+const ItemTable: React.FC<ItemTableProps> = ({ items, rules, accountNickname, formatPrice, formatTime, onConfigureDelivery, onOpenStock, onEdit, onDelete, emptyText }) => {
   if (items.length === 0) return <div className="py-20 text-center text-gray-400">{emptyText}</div>;
   return (
     <div className="ios-card overflow-x-auto rounded-2xl">
@@ -43,7 +43,6 @@ const ItemTable: React.FC<ItemTableProps> = ({ items, rules, accountNickname, fo
             <th className="px-4 py-3">账号</th>
             <th className="px-4 py-3">价格</th>
             {TRADE_AUTOMATION_TRIGGERS.map(/* entry 是一类交易自动化触发器列。 */ entry => <th key={entry.trigger} className="px-4 py-3">{entry.label}</th>)}
-            <th className="px-4 py-3">AI 客服</th>
             <th className="px-4 py-3 text-right">操作</th>
           </tr>
         </thead>
@@ -71,11 +70,6 @@ const ItemTable: React.FC<ItemTableProps> = ({ items, rules, accountNickname, fo
                   </td>
                 );
               })}
-              <td className="px-4 py-3">
-                <button type="button" onClick={/* 点击打开该商品的 AI 客服配置。 */ () => onOpenAISettings(item)} className="font-bold text-gray-600 hover:text-brand" aria-label={`配置商品 AI 客服：${item.item_title || item.item_id}`}>
-                  {aiStatusText[item.ai_override || 'inherit']}
-                </button>
-              </td>
               <td className="px-4 py-3">
                 <div className="flex justify-end gap-1.5">
                   <button type="button" onClick={/* 点击打开该商品的发货规则配置。 */ () => onConfigureDelivery(item)} className="inline-flex items-center gap-1 rounded-lg bg-contrast px-2.5 py-1.5 font-bold text-on-contrast hover:bg-contrast/90"><Link2 className="h-3 w-3" />发货规则</button>

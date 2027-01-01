@@ -42,15 +42,15 @@ $ErrorActionPreference = "Stop"
 $InstallDir = Join-Path $HOME "XiaoHuangYuAssistant"
 $RepoApi    = "https://api.github.com/repos/Fangyuan-fyyyy/xiaohuangyu-assistant/releases/latest"
 
-# 已知最新稳定版基线（当 GitHub API 受限时的校验兜底：v1.3.1）
-$FallbackUrl    = "https://github.com/Fangyuan-fyyyy/xiaohuangyu-assistant/releases/download/v1.3.1/xiaohuangyu-windows-v1.3.1.zip"
-$FallbackSize   = 11963423
-$FallbackSha256 = "409be43226c4bae2220f49e3b0f0c6560c166056475400774f748068be393932"
+# 已知最新稳定版基线（当 GitHub API 受限时的校验兜底：v1.4.0）
+$FallbackUrl    = "https://github.com/Fangyuan-fyyyy/xiaohuangyu-assistant/releases/download/v1.4.0/xiaohuangyu-windows-v1.4.0.zip"
+$FallbackSize   = 12151790
+$FallbackSha256 = "606363b8adb448aeb528bcb5092b145a751c60cd02a5bde56dd1ded48149b78b"
 
 $DownloadUrl    = $FallbackUrl
 $ExpectedSize   = $FallbackSize
 $ExpectedSha256 = $FallbackSha256
-$TagName        = "v1.3.1"
+$TagName        = "v1.4.0"
 
 try {
   $rel = Invoke-RestMethod -Uri $RepoApi -Headers @{ "User-Agent" = "XiaoHuangYu-Agent-Installer" } -TimeoutSec 12
@@ -115,9 +115,14 @@ foreach ($file in Get-ChildItem -Path $SourceDir -File) {
 Remove-Item -Force $TmpZip -ErrorAction SilentlyContinue
 Remove-Item -Recurse -Force $ExtractTmp -ErrorAction SilentlyContinue
 
-# 启动服务并核验 /health
-$ExePath = Join-Path $InstallDir "xiaohuangyu.exe"
-Start-Process -FilePath $ExePath -ArgumentList "-addr","127.0.0.1:59288" -WorkingDirectory $InstallDir
+# 启动无黑框系统托盘主程序（若当前为无桌面服务会话则回退启动后台引擎）并核验 /health
+$TrayPath = Join-Path $InstallDir "小皇鱼助手.exe"
+$ExePath  = Join-Path $InstallDir "xiaohuangyu.exe"
+if (Test-Path $TrayPath) {
+  Start-Process -FilePath $TrayPath -WorkingDirectory $InstallDir
+} else {
+  Start-Process -FilePath $ExePath -ArgumentList "-addr","127.0.0.1:59288" -WorkingDirectory $InstallDir
+}
 
 $Healthy = $false
 for ($i = 0; $i -lt 15; $i++) {

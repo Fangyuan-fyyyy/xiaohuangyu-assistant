@@ -49,44 +49,44 @@ const PRO_SPECS: Record<ProFeatureKey, ProSpec> = {
     icon: Bot,
   },
   'pro-multi-shop': {
-    badge: '多店矩阵防风控必备',
-    title: '多店异地防关联托管',
-    subtitle: '单号独享城市静态 IP + 掉线防泄漏熔断，一台电脑稳控 5～20 个闲鱼店铺',
+    badge: '内置独立指纹浏览器 · 1～50 店物理隔离',
+    title: '多店异地防关联托管（内置独立指纹浏览器）',
+    subtitle: '免装外部指纹浏览器！单店独享城市静态 IP + 掉线毫秒级熔断，一台电脑稳控 10～50 个闲鱼店铺',
     whatItMeans:
-      '一个人同时挂多个闲鱼号，最怕全部挤在同一根宽带 IP 上触发风控限流、甚至一个号违规连坐整批号。Pro 版为每个店铺分配独立城市网络通道，让每个店都像在不同城市的真实手机上稳定运行。',
+      '一个人同时挂多个闲鱼号，最怕全部挤在同一根宽带 IP 上触发风控限流、甚至一个号违规连坐整批号。Pro 版直接内置一店一 IP 独立指纹浏览器与掉线防泄漏熔断，让每家店都像在不同城市的独立设备上安全运行。',
     bullets: [
+      { label: '内置一店一 IP 独立指纹浏览器', detail: '开箱自带隔离浏览器内核，无需额外购买或配置外部指纹浏览器' },
       { label: '单号独享城市静态 IP', detail: '扫码登录、日常聊天心跳、商品上传与自动发货 100% 锁定同一城市出口' },
-      { label: '毫秒级防泄漏熔断', detail: '代理节点异常掉线时立即暂停该号请求，绝不偷偷回退本机 IP 导致串号' },
-      { label: '同 IP 错峰护盘机制', detail: '多店自动错峰每日擦亮、严格拉开发品时间间隔，大幅降低平台频控风险' },
-      { label: '异地代运营物理隔离', detail: '一套软件同时代管全国不同城市客户的闲鱼店，备注暗号与发货规则互不干扰' },
+      { label: '毫秒级防泄漏熔断', detail: '代理节点异常掉线时立即熔断暂停，绝不偷偷回退本机 IP 导致串号关联' },
+      { label: '同 IP 错峰护盘 + 手机随时看店', detail: '多店自动错峰擦亮与排班发品，配合手机看店随时掌控各店在线与询单状态' },
     ],
     icon: ShieldCheck,
   },
   'pro-market-radar': {
-    badge: '免扫码直连 · 多店投流中枢',
-    title: '超强擦亮多店投流（比特伴侣免扫码）',
-    subtitle: '自动按店铺绑定代理 IP 创建独立指纹窗口并注入 Cookie，免二次扫码直进闲鱼 PC 投流后台',
+    badge: '免二次扫码直进 · 批量投流与风控诊断',
+    title: '超强擦亮多店投流管控 & AI 投流军师',
+    subtitle: '内置独立指纹窗口自动注入在线 Cookie，免二次扫码直进闲鱼 PC 投流后台，实时汇总曝光花费与余额预警',
     whatItMeans:
-      '代运营或多店同时投超强擦亮时，最烦的就是反复扫码、环境串号和每天手动核对各店曝光花费。Pro 版内置比特伴侣，一键直进投放后台并静默拉回曝光/点击/花费/余额，自动汇入全域数据大盘。',
+      '多店同时投超强擦亮时，最烦反复找客户扫码、环境串号和每天手动核对各店曝光花费。Pro/Max 版一键免扫码直进投放后台，静默回流曝光、点击率、咨询成本与余额，四象限一眼标出空烧品与赢家品。',
     bullets: [
-      { label: '一店一独立随机指纹', detail: '自动按店铺绑定的独享静态 IP 生成独立指纹环境，彻底杜绝多店投流关联' },
-      { label: 'Cookie 自动同步免二次扫码', detail: '直接复用在线账号 Cookie 注入投放后台，告别隔天掉线反复找客户扫码' },
-      { label: '全店擦亮数据一键回流', detail: '自动同步各店曝光、点击、花费、运行中计划与可用余额，余额不足自动红点预警' },
-      { label: '青云赛马错峰排班', detail: '配合每日错峰擦亮与 24H 进线峰谷图，精准在晚高峰前拉高出价放大爆品' },
+      { label: '免二次扫码直进投流后台', detail: '直接复用在线闲鱼号登录态注入隔离指纹窗口，告别隔天掉线反复扫码' },
+      { label: '曝光 / 花费 / 余额实时预警', detail: '集中监控各店推广花费、点击率与账户余额，余额不足自动高亮提醒' },
+      { label: '跨店批量投流与四象限诊断（Max）', detail: '一眼识别高点击赢家链与空烧 0 咨询废计划，支持晚高峰叠投与预算回调' },
+      { label: 'AI 投流知识库顾问（Max 预告）', detail: '基于一线实盘赛马策略库自动输出加减出价处方，告别盲目烧钱' },
     ],
     icon: Compass,
   },
   'pro-publish': {
-    badge: '批量套版 · 矩阵铺货提效 10×',
-    title: '模板批量套版 & 同行选品洗稿',
-    subtitle: '免费版支持单品上货；Pro 解锁本地商品套版批量铺货 + 同行口令一键去敏洗稿 + 78 词硬门禁',
+    badge: '单链接克隆 · 14 类云端敏词库 · 多店定时上品',
+    title: '对标单链接克隆 & 10 店批量自动上品',
+    subtitle: '免费版支持手动单品上货；Pro 解锁对标链接一键克隆入库 + 14 类云端实时高危敏词拦截 + 多店防重定时铺品',
     whatItMeans:
-      '开源免费版已经支持单店自由上货、改价与自动发货；当你开始做多店矩阵铺货时，Pro 版的「本地商品套版 + 一键批量上架 + 同行爆款洗稿去敏 + 跨店防查重微调」能把 1 小时的铺货压到 3 分钟。',
+      '开源免费版支持单店手动单品上货；当你开始规模化测品或多店铺货时，Pro 版支持粘贴对标链接一键克隆图文进素材库、自动微调主图防平台原图判重、一屏绑定自动发货话术，并按安全间隔定时推送到 1～10 家店铺。',
     bullets: [
-      { label: '本地商品模板一键批量套版', detail: '一次沉淀爆款模板，勾选多店一键批量铺货并自动关联发货规则' },
-      { label: '同行爆款口令一键洗稿', detail: '粘贴同行分享口令，自动剥离链接、清洗违规词、提取 30 字搜索首行并推荐合规类目' },
-      { label: '78 类违禁敏感词发前硬门禁', detail: '自动拦截境外 AI 词、站外导流词与退款风险词，一键替换合规平替词' },
-      { label: '官方合规类目显式锁定', detail: '避免发歪到「闲置/其他」导致超级擦亮拒审，配合同 IP 错峰间隔保护账号安全' },
+      { label: '对标链接一键克隆与素材库', detail: '快速提取图文沉淀为可复用模板，自动做跨店轻量防查重处理' },
+      { label: '14 大类云端实时高危敏词护栏', detail: '云端动态同步最新境外 AI 词、版权高危词与隐形限流词，发前红黄绿灯排雷' },
+      { label: '一屏绑定发货 + 定时错峰自动上品', detail: '上品同时一键绑好自动发货库存，按店铺错峰队列安全自动发布' },
+      { label: '官方合规类目精准锁定', detail: '防止系统预测歪到「闲置/其他」导致超强擦亮拒审，大幅提升过审率' },
     ],
     icon: Layers,
   },
@@ -347,15 +347,15 @@ const ProFeatureDrawer: React.FC<ProFeatureDrawerProps> = ({ feature, onClose })
             <div className="mt-6 w-full max-w-[340px] space-y-2 rounded-xl border border-line bg-canvas p-4 text-left text-[12px] text-muted">
               <div className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                <span>一次性解锁全部 5 大 Pro 模块（AI 销冠 / 防关联 / 词卡位 / 批量发品 / 数据大盘）</span>
+                <span>可先领 <strong className="text-ink">3 天 10 店 Pro 免费体验卡</strong>，早鸟仅 ¥39/月 · ¥299/年</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                <span>无缝继承你当前开源版里已登的闲鱼号、规则与库存</span>
+                <span>100% 无损继承当前免费版已登闲鱼号与规则；到期不续费自动回退 1 店免费，绝不锁数据</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                <span>含后续版本迭代更新与 1v1 配置上手指导</span>
+                <span>内置一店一 IP 独立指纹浏览器 + 14 类云端敏词库 + 批量铺品</span>
               </div>
             </div>
           </div>
@@ -398,10 +398,12 @@ const ProFeatureDrawer: React.FC<ProFeatureDrawerProps> = ({ feature, onClose })
 
             {/* 开源版 vs Pro 完整版边界说明 */}
             <div className="rounded-xl border border-line bg-canvas p-4 text-[12px] leading-relaxed text-muted">
-              <div className="font-semibold text-ink">一次升级，解锁全部 5 大 Pro 矩阵模块</div>
-              <p className="mt-1">
-                当前开源免费版已永久免费提供「账号管理、在线聊天、自动回复与发货、发货库存、飞书提醒」；升级 Pro 后无缝继承你现有的全部闲鱼号与规则，同时解锁{' '}
-                <strong className="text-ink">AI 销冠客服 + 多店防关联 + 爆款词卡位 + AI 批量发品 + 经营数据大盘</strong>。
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-ink">支持免费领 3 天 Pro 体验 · 到期无损回退 1 店免费</span>
+                <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-emerald-700">早鸟 ¥39/月</span>
+              </div>
+              <p className="mt-1.5">
+                升级 Pro（10 店 · 早鸟 ¥39/月 · ¥299/年）或 Max（50 店全域投流大盘 + 双 AI 旗舰 · 早鸟 ¥79/月）可 <strong className="text-ink">100% 无损继承现有全部账号与规则</strong>；即使体验到期不续费，也会自动回退 1 店永久免费档，绝不锁死本地数据。
               </p>
             </div>
           </div>
@@ -420,8 +422,8 @@ const ProFeatureDrawer: React.FC<ProFeatureDrawerProps> = ({ feature, onClose })
           ) : (
             <>
               <div className="flex items-center justify-between text-[11.5px] text-muted">
-                <span>独立闭源增强包 · 原有数据 100% 无缝继承</span>
-                <span className="font-semibold text-ink">含 1v1 上手指导</span>
+                <span>免费领 3 天 10 店体验 · 原有数据 100% 无损继承</span>
+                <span className="font-semibold text-ink">早鸟 ¥39/月起</span>
               </div>
               <button
                 type="button"
@@ -429,7 +431,7 @@ const ProFeatureDrawer: React.FC<ProFeatureDrawerProps> = ({ feature, onClose })
                 className="ios-btn-primary inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] text-[13px]"
               >
                 <MessageCircle className="h-4 w-4" />
-                了解如何获取小皇鱼 Pro 完整版
+                扫码领 3 天 Pro 免费体验 / 获取完整版
               </button>
             </>
           )}

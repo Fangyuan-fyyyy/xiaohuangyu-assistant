@@ -1,4 +1,4 @@
-import { ArrowRight,ArrowUpDown,Bot,Box,CheckCircle2,CircleDashed,Clock,Edit,Filter,Link2,LocateFixed,PackagePlus,Plus,RefreshCw,Save,Search,ShoppingBag,Trash2,UploadCloud,User,X } from 'lucide-react';
+import { ArrowRight,ArrowUpDown,Box,CheckCircle2,CircleDashed,Clock,Edit,Filter,Link2,LocateFixed,PackagePlus,Plus,RefreshCw,Save,Search,ShoppingBag,Trash2,UploadCloud,User,X } from 'lucide-react';
 import React,{ Suspense,useCallback,useEffect,useMemo,useRef,useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { AccountDetail,Item,ItemAIOverride,ItemAISettings,PublishLocation,ShippingRule } from '../api';
@@ -102,13 +102,6 @@ const itemAIStatusText: Record<ItemAIOverride, string> = {
   inherit: '继承账号',
   enabled: '已启用',
   disabled: '已停用',
-};
-
-// itemAIStatusClass 将商品级 AI 三态转换为卡片入口的颜色样式。
-const itemAIStatusClass: Record<ItemAIOverride, string> = {
-  inherit: 'bg-gray-100 text-gray-600 hover:bg-gray-200',
-  enabled: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
-  disabled: 'bg-red-50 text-red-700 hover:bg-red-100',
 };
 
 // ItemList 渲染商品列表组件。
@@ -567,8 +560,6 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
             const hasRule = linkedRules.length > 0;
             // deliveryRuleCount 是该商品生效范围内的付款后自动发货规则条数，用于按钮文案。
             const deliveryRuleCount = linkedRules.filter(/* rule 是关联规则。 */ rule => rule.trigger_type === 'order_paid').length;
-            // aiOverride 是列表 DTO 提供的商品级 AI 摘要状态，缺省时按继承账号处理。
-            const aiOverride = item.ai_override || 'inherit';
             return (
               <div key={`${item.cookie_id}-${item.item_id}`} className="ios-card p-3 rounded-2xl hover:shadow-lg transition-all group relative flex flex-col">
                   <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
@@ -618,16 +609,6 @@ const ItemList: React.FC<ItemListProps> = ({ onConfigureDelivery, publishImagesE
                     </div>
                   )}
                   <div className="space-y-2 mt-auto">
-                      <button
-                        type="button"
-                        onClick={/* itemAISettingsOpenHandler 仅在用户点击时打开弹窗并触发详情读取。 */ () => setItemAISettingsTarget(item)}
-                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[11px] font-extrabold transition-colors ${itemAIStatusClass[aiOverride]}`}
-                        aria-label={`配置商品 AI 客服：${item.item_title || item.item_id}`}
-                        title="商品 AI 客服配置"
-                      >
-                        <span className="flex min-w-0 items-center gap-1.5"><Bot className="h-3.5 w-3.5 shrink-0" /><span className="truncate">AI 客服</span></span>
-                        <span className="shrink-0">{itemAIStatusText[aiOverride]}</span>
-                      </button>
                       {ItemStockModal && (
                         <button type="button" onClick={/* itemStockOpenHandler 仅在用户点击时打开弹窗并触发库存读取。 */ () => setItemStockTarget(item)} className="flex w-full items-center justify-between gap-2 rounded-lg bg-gray-100 px-2.5 py-2 text-[11px] font-extrabold text-gray-700 transition-colors hover:bg-gray-200" aria-label={`调整库存：${item.item_title || item.item_id}`}>
                           <span>调整库存</span>

@@ -19,7 +19,10 @@ const (
 	RateCreateAPI       = "https://h5api.m.goofish.com/h5/mtop.taobao.idle.rate.create/4.0/"
 	PendingRateListAPI  = "https://h5api.m.goofish.com/h5/mtop.taobao.idle.merchant.rate.list/1.0/"
 	PolishItemAPI       = "https://h5api.m.goofish.com/h5/mtop.taobao.idle.item.polish/2.0/"
+	PolishAccountAPI    = "https://h5api.m.goofish.com/h5/mtop.taobao.idle.item.polish/2.0/"
 	PolishItemBackupAPI = "https://h5api.m.goofish.com/h5/mtop.idle.item.polish/1.0/"
+	SuperExposureAPI    = "https://h5api.m.goofish.com/h5/mtop.taobao.idle.super.exposure/1.0/"
+	ShopExposureAPI     = "https://h5api.m.goofish.com/h5/mtop.taobao.idle.shop.exposure/1.0/"
 )
 
 // PendingRateOrder 用于本次流程后续判断的PendingRate订单
@@ -37,6 +40,7 @@ type PendingRateResult struct {
 // AccountTaskResult 用于本次流程后续判断的账号任务结果
 type AccountTaskResult struct {
 	Success        bool
+	AlreadyDone    bool
 	Message        string
 	UpdatedCookies string
 }
@@ -151,7 +155,89 @@ func IsRateOrderNotRateableErr(err error) bool {
 	return rateBizRejected(err, "当前订单不能评价")
 }
 
-// PolishItem 封装Polish商品业务协调。
+// 平台用 headerType 区分普通账号与鱼小铺账号，两种类型的擦亮参数与状态字段不同。
+const (
+	// PolishAccountNormal 是普通个人账号：擦亮必须传 doTask=true，否则平台虽返回成功但实际未擦亮。
+	PolishAccountNormal = 2
+	// PolishAccountShop 是鱼小铺账号：擦亮传 doTask=false。
+	PolishAccountShop = 3
+)
+
+// ErrPolishUnsupported 表示平台未返回可识别的普通账号或鱼小铺擦亮状态结构。
+var ErrPolishUnsupported = errors.New("平台未返回可识别的账号类型，无法擦亮")
+
+// PolishState 保存账号类型及当日是否已完成擦亮。
+type PolishState struct {
+	AccountType    int
+	Polished       bool
+	UpdatedCookies string
+}
+
+// FetchPolishState 读取账号类型与当日真实擦亮状态（普通账号优先查 super.exposure，不匹配时回退 shop.exposure）。
+func (c *ClientImpl) FetchPolishState(ctx context.Context, cookiesStr string) (*PolishState, error) {
+	state, current, err := c.fetchExposure(ctx, cookiesStr, firstNonEmptyURL(c.SuperExposureURL, SuperExposureAPI),
+		"mtop.taobao.idle.super.exposure")
+	if state != nil {
+		return state, nil
+	}
+	if err != nil {
+		if kind, classified := MTopErrorKindOf(err); !classified || kind != MTopErrorBusiness || ctx.Err() != nil {
+			return nil, err
+		}
+	}
+	shop, _, shopErr := c.fetchExposure(ctx, current, firstNonEmptyURL(c.ShopExposureURL, ShopExposureAPI),
+		"mtop.taobao.idle.shop.exposure")
+	if shop != nil {
+		return shop, nil
+	}
+	if shopErr != nil {
+		return nil, fmt.Errorf("读取擦亮状态失败: %w", errors.Join(shopErr, err))
+	}
+	if err != nil {
+		return nil, fmt.Errorf("读取擦亮状态失败: %w", err)
+	}
+	return nil, ErrPolishUnsupported
+}
+
+func (c *ClientImpl) fetchExposure(ctx context.Context, cookiesStr, endpoint, api string) (*PolishState, string, error) {
+	decoded, updated, err := c.accountTaskRequest(ctx, cookiesStr, endpoint, api, "1.0", map[string]any{}, "https://www.goofish.com/")
+	if strings.TrimSpace(updated) == "" {
+		updated = cookiesStr
+	}
+	if err != nil {
+		return nil, updated, err
+	}
+	headerType, _ := decoded.Data["headerType"].(float64)
+	field := map[int]string{PolishAccountNormal: "exposureCoin", PolishAccountShop: "exposureShop"}[int(headerType)]
+	exposure, ok := decoded.Data[field].(map[string]any)
+	if !ok {
+		ownType := PolishAccountNormal
+		if api == "mtop.taobao.idle.shop.exposure" {
+			ownType = PolishAccountShop
+		}
+		if int(headerType) == ownType {
+			return nil, updated, fmt.Errorf("%s 返回账号类型 %d 但缺少擦亮状态 %s", api, int(headerType), field)
+		}
+		return nil, updated, nil
+	}
+	polished, _ := exposure["hasPolish"].(bool)
+	return &PolishState{AccountType: int(headerType), Polished: polished, UpdatedCookies: updated}, updated, nil
+}
+
+// PolishAccount 发送一次账号级一键擦亮请求（doTask 按账号类型传入），是否真正生效须结合 FetchPolishState 二次核实。
+func (c *ClientImpl) PolishAccount(ctx context.Context, cookiesStr string, doTask bool) (*AccountTaskResult, error) {
+	decoded, updated, err := c.accountTaskRequest(ctx, cookiesStr, firstNonEmptyURL(c.PolishItemURL, PolishAccountAPI),
+		"mtop.taobao.idle.item.polish", "2.0", map[string]any{"doTask": doTask}, "https://www.goofish.com/")
+	if err == nil {
+		return &AccountTaskResult{Success: true, Message: firstRet(decoded.Ret), UpdatedCookies: updated}, nil
+	}
+	if duplicatePolishError(err) {
+		return &AccountTaskResult{Success: true, AlreadyDone: true, Message: "今天已经擦亮", UpdatedCookies: updated}, nil
+	}
+	return nil, err
+}
+
+// PolishItem 保留历史按单商品擦亮兼容实现。
 func (c *ClientImpl) PolishItem(ctx context.Context, cookiesStr, itemID string) (*AccountTaskResult, error) {
 	// decoded、updated、err 用于本次流程后续判断的decoded、updated、err
 	decoded, updated, err := c.accountTaskRequest(ctx, cookiesStr, firstNonEmptyURL(c.PolishItemURL, PolishItemAPI),
