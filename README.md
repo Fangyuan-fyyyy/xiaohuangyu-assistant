@@ -86,7 +86,7 @@
 
 ## 开源免费版 7 大功能
 
-> `v1.4.0` 已打通单店从 **无黑框托盘常驻 → 上货 → 试聊沙盘 → 改价 → 秒发货 → 真实账号级擦亮 → 手机提醒 → 应用内一键热更新** 的完整闭环，永久免费：
+> `v1.4.1` 已打通单店从 **无黑框托盘常驻（开机静默自启） → 上货 → 试聊沙盘 → 改价 → 一键双开防秒退秒发货 → 真实账号级擦亮 → 手机提醒 → 应用内一键热更新** 的完整闭环，永久免费：
 
 1. **账号管理**
    手机闲鱼 App 扫码登录，支持开启官方「长登录」（扫一次稳挂 1～2 周）、实时心跳监控、自动回评与每日定时免费擦亮。
@@ -120,7 +120,7 @@
 ### Step 1 · 下载解压，双击即开
 > **用 Claude Code / Cursor / OpenClaw 等 AI 助手？** 直接对你的 AI 说：`按 https://github.com/Fangyuan-fyyyy/xiaohuangyu-assistant 的 AGENTS.md 帮我一键下载校验并启动小皇鱼助手`，全自动搞定。
 
-1. 前往 [**Releases 最新版页面**](https://github.com/Fangyuan-fyyyy/xiaohuangyu-assistant/releases/latest) 下载最新 `xiaohuangyu-windows-v1.4.0.zip`（约 11.4 MB；Linux 服务器 / 飞牛 NAS / 旧手机 Termux 用户可直接下载同页 `linux-amd64` 或 `linux-arm64` 单文件版实现 24h 免开电脑挂机）；
+1. 前往 [**Releases 最新版页面**](https://github.com/Fangyuan-fyyyy/xiaohuangyu-assistant/releases/latest) 下载最新 `xiaohuangyu-windows-v1.4.1.zip`（约 11.6 MB；Linux 服务器 / 飞牛 NAS / 旧手机 Termux 用户可直接下载同页 `linux-amd64` 或 `linux-arm64` 单文件版实现 24h 免开电脑挂机）；
 2. **右键「全部解压」** 到任意文件夹（如 `D:\小皇鱼助手\`，切勿直接在压缩包预览窗口里双击）；
 3. 双击 **`小皇鱼助手.exe`**（推荐：**桌面零黑框，右下角托盘静默运行，右键可勾选开机自启**；也可双击 `一键启动小皇鱼助手.bat` 查看实时控制台日志），2 秒自动弹出浏览器并免密进入工作台。
 

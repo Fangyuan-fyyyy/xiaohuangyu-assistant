@@ -19,15 +19,30 @@ namespace XiaoHuangYuFreeTray
         private static string _baseDir;
         private static volatile bool _exiting;
 
+        private const string AutoStartArg = "--autostart";
+
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
+            bool silentAutoStart = false;
+            if (args != null)
+            {
+                foreach (string a in args)
+                {
+                    if (string.Equals(a, AutoStartArg, StringComparison.OrdinalIgnoreCase))
+                    {
+                        silentAutoStart = true;
+                        break;
+                    }
+                }
+            }
+
             bool createdNew;
             using (var mutex = new Mutex(true, "XiaoHuangYuFreeTray_59288", out createdNew))
             {
                 if (!createdNew)
                 {
-                    OpenBrowser(BaseUrl);
+                    if (!silentAutoStart) OpenBrowser(BaseUrl);
                     return;
                 }
 
@@ -74,10 +89,15 @@ namespace XiaoHuangYuFreeTray
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     WaitUntilReady();
-                    OpenBrowser(BaseUrl);
-                    ShowTip(alreadyListening
-                        ? "检测到小皇鱼后台已在运行，已为您直接打开工作台。"
-                        : "小皇鱼助手已在右下角静默运行，双击图标可随时打开工作台。");
+                    if (!silentAutoStart)
+                    {
+                        OpenBrowser(BaseUrl);
+                    }
+                    ShowTip(silentAutoStart
+                        ? "小皇鱼助手已随开机静默启动托管，双击托盘图标可打开工作台。"
+                        : alreadyListening
+                            ? "检测到小皇鱼后台已在运行，已为您直接打开工作台。"
+                            : "小皇鱼助手已在右下角静默运行，双击图标可随时打开工作台。");
                 });
 
                 Application.ApplicationExit += (s, e) => { _exiting = true; StopServer(); };
@@ -116,7 +136,7 @@ namespace XiaoHuangYuFreeTray
                 {
                     if (key == null) return;
                     if (enable)
-                        key.SetValue(RunAppName, "\"" + Application.ExecutablePath + "\"");
+                        key.SetValue(RunAppName, "\"" + Application.ExecutablePath + "\" " + AutoStartArg);
                     else
                         key.DeleteValue(RunAppName, false);
                 }
@@ -181,6 +201,26 @@ namespace XiaoHuangYuFreeTray
                 {
                     _serverProc.Kill();
                     _serverProc.WaitForExit(3000);
+                }
+            }
+            catch { }
+
+            // 兼容用户先点过 .bat 再点托盘的场景：仅精准收束当前同一目录下的 xiaohuangyu.exe，绝不触碰其他目录进程
+            try
+            {
+                string targetExe = Path.GetFullPath(Path.Combine(_baseDir, "xiaohuangyu.exe"));
+                foreach (var p in Process.GetProcessesByName("xiaohuangyu"))
+                {
+                    try
+                    {
+                        if (!p.HasExited && string.Equals(Path.GetFullPath(p.MainModule.FileName), targetExe, StringComparison.OrdinalIgnoreCase))
+                        {
+                            p.Kill();
+                            p.WaitForExit(2000);
+                        }
+                    }
+                    catch { }
+                    finally { p.Dispose(); }
                 }
             }
             catch { }

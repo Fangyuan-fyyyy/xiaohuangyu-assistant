@@ -1,10 +1,15 @@
 import React,{ useEffect,useState } from 'react';
 import ThemeToggle from '../../shared/ui/ThemeToggle';
 import type { ThemePreference } from '../../shared/browser/themePreference';
+import { useUpdateCheck } from '../../shared/browser/useUpdateCheck';
+import type { ProFeatureKey } from '../../shared/ui/ProFeatureDrawer';
+import { QuickStartDrawer } from '../../shared/ui/QuickStartDrawer';
+import { UpdateDialog } from '../../shared/ui/UpdateDialog';
+import { openFeedbackDialog } from '../../shared/ui/FeedbackDialog';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Bell, CreditCard, GitCommitHorizontal, LogOut,
-  MessageCircleMore, MoreHorizontal, PackagePlus, ShoppingBag, Users, X, Zap,
+  Bell, BookOpen, Bug, CreditCard, GitCommitHorizontal, LogOut,
+  MessageCircleMore, MoreHorizontal, PackagePlus, ShoppingBag, Sparkles, Users, X, Zap,
 } from 'lucide-react';
 
 /** MobileNavBuildInfo 描述移动端底部导航展示的公开构建版本信息。 */
@@ -33,6 +38,8 @@ export interface MobileNavProps {
   themePreference?: ThemePreference;
   /** onCycleTheme 循环切换主题偏好。 */
   onCycleTheme?: () => void;
+  /** onOpenPro 打开 Pro 效率扩展详情抽屉（窄屏/半屏窗口同样可直达了解 Pro）。 */
+  onOpenPro?: (feature: ProFeatureKey) => void;
 }
 
 /** MobileNavItem 描述一个移动端导航入口的稳定标识、中文标签和图标。 */
@@ -72,11 +79,14 @@ const MobileNav: React.FC<MobileNavProps> = ({
   hasUnreadChatMessage = false,
   themePreference,
   onCycleTheme,
+  onOpenPro,
   onNavigate,
   onLogout,
 }) => {
   /** moreOpen 表示“更多”底部抽屉是否展开；它属于短暂 UI 状态，不写入服务端或持久化存储。 */
   const [moreOpen, setMoreOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [updateOpen, setUpdateOpen] = useState(false);
   /** sheetItems 是当前权限下抽屉可见的次级入口；管理员额外获得系统设置与运行日志。 */
   const sheetItems = isAdmin ? [...mobileMoreNavItems, ...mobileAdminNavItems] : mobileMoreNavItems;
   /** sheetItemIDs 保存抽屉内全部页面标识，用于让“更多”主入口在次级页面保持高亮。 */
@@ -85,6 +95,7 @@ const MobileNav: React.FC<MobileNavProps> = ({
   const moreActive = moreOpen || sheetItemIDs.includes(activeTab);
   /** displayVersion 沿用侧边栏格式：标准三段版本加 v 前缀，其余构建标识原样展示。 */
   const displayVersion = /^\d+\.\d+\.\d+$/.test(buildInfo.version) ? `v${buildInfo.version}` : buildInfo.version;
+  const updateState = useUpdateCheck(displayVersion);
 
   /** handleToggleMore 由“更多”主入口点击触发，切换底部抽屉的展开状态。 */
   const handleToggleMore = (): void => {
@@ -208,6 +219,55 @@ const MobileNav: React.FC<MobileNavProps> = ({
                 })}
               </div>
 
+              <div className="space-y-2 px-4 pb-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setGuideOpen(true);
+                  }}
+                  className="flex min-h-[42px] w-full items-center justify-between rounded-xl bg-surface-subtle px-3.5 text-xs font-bold text-ink transition-colors hover:bg-brand/5"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <BookOpen className="h-4 w-4 text-slate-600" />
+                    新手 3 分钟上手教程
+                  </span>
+                  <span className="text-[11px] font-medium text-muted">必看</span>
+                </button>
+                {onOpenPro && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onOpenPro('pro-multi-shop');
+                    }}
+                    className="flex min-h-[42px] w-full items-center justify-between rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100/70"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Sparkles className="h-4 w-4 text-amber-600" />
+                      Pro 多店效率扩展（独立指纹防关联 / 批量上品 / AI 销冠）
+                    </span>
+                    <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                      领 3 天体验
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    openFeedbackDialog({ source: '窄屏更多抽屉' });
+                  }}
+                  className="flex min-h-[42px] w-full items-center justify-between rounded-xl bg-surface-subtle px-3.5 text-xs font-bold text-amber-700 transition-colors hover:bg-amber-50"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Bug className="h-4 w-4" />
+                    反馈 Bug / 联系作者
+                  </span>
+                  <span className="text-[11px] font-medium text-muted">微信直连</span>
+                </button>
+              </div>
+
               {themePreference && onCycleTheme && (
                 <div className="px-4 pb-3">
                   <ThemeToggle
@@ -219,16 +279,28 @@ const MobileNav: React.FC<MobileNavProps> = ({
               )}
 
               <div className="flex items-center justify-between gap-3 border-t border-line/70 px-5 pb-4 pt-3">
-                <div className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setUpdateOpen(true);
+                  }}
+                  className="min-w-0 text-left transition hover:opacity-80"
+                >
                   <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-muted">
                     <GitCommitHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                    运行版本
+                    运行版本（点击检查更新）
+                    {updateState.hasUpdate && (
+                      <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-700">
+                        有新版
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="truncate font-mono text-xs font-bold text-ink">{displayVersion}</span>
                     <span className="truncate font-mono text-[10px] text-muted">{buildInfo.commit}</span>
                   </div>
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -242,6 +314,13 @@ const MobileNav: React.FC<MobileNavProps> = ({
           </div>
         </div>
       )}
+      <QuickStartDrawer open={guideOpen} onClose={() => setGuideOpen(false)} onNavigate={onNavigate} />
+      <UpdateDialog
+        open={updateOpen}
+        currentVersion={displayVersion}
+        updateState={updateState}
+        onClose={() => setUpdateOpen(false)}
+      />
     </>
   );
 };

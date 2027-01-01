@@ -90,7 +90,7 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
       }
       const targetVer = data.target_version || updateState.latestVersion || '最新版';
       setPhase('restarting');
-      setPhaseMessage(data.message || `已替换 ${targetVer}，后台正在无缝重启服务（请勿关闭黑色控制台窗口）…`);
+      setPhaseMessage(data.message || `已替换 ${targetVer}，后台托盘/守护进程正在无缝热重启服务…`);
       await waitForNewServerAndReload(targetVer);
     } catch (err) {
       setPhase('error');

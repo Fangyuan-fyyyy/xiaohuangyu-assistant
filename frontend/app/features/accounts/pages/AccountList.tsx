@@ -5,6 +5,7 @@ import { AccountDetail } from '../api';
 import {
 deleteAccount,
 refreshAccountProfile,
+updateAccountSettings,
 updateAccountStatus,
 } from '../api';
 import { AccountAISettingsModal } from '../components/AccountAISettingsModal';
@@ -50,17 +51,27 @@ const AccountList: React.FC<AccountListProps> = ({ accountEditModal: AccountEdit
     loaded: false,
     enabledCount: 0,
   });
+  const [enablingAutoShip, setEnablingAutoShip] = useState(false);
 
   useEffect(() => {
     if (accounts.length === 0) return;
     let cancelled = false;
-    fetch('/api/v1/automation-rules?trigger_type=order_paid&status=enabled&page=1&page_size=5', {
+    fetch('/api/v1/automation-rules?trigger_type=order_paid&enabled=true&page=1&page_size=5', {
       credentials: 'include',
     })
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (cancelled || !data) return;
-        const count = typeof data.total === 'number' ? data.total : Array.isArray(data.items) ? data.items.length : Array.isArray(data.data) ? data.data.length : 0;
+        const count =
+          typeof data.total === 'number'
+            ? data.total
+            : Array.isArray(data.data)
+              ? data.data.length
+              : Array.isArray(data.items)
+                ? data.items.length
+                : Array.isArray(data)
+                  ? data.length
+                  : 0;
         setPaidRulesCheck({ loaded: true, enabledCount: count });
       })
       .catch(() => {});
@@ -235,7 +246,29 @@ const AccountList: React.FC<AccountListProps> = ({ accountEditModal: AccountEdit
         a.runtime_state === 'runtime_conflict')
   ).length;
   const autoDeliverCount = accounts.filter(a => a.auto_confirm).length;
+  const incompleteAutoShipAccounts = accounts.filter(a => a.enabled && (!a.auto_confirm || !a.auto_consign));
   const onlineRatio = accounts.length > 0 ? Math.round((onlineCount / accounts.length) * 100) : 0;
+
+  const handleQuickEnableAutoShip = async () => {
+    const targets = incompleteAutoShipAccounts.length > 0 ? incompleteAutoShipAccounts : accounts;
+    if (targets.length === 0 || enablingAutoShip) return;
+    setEnablingAutoShip(true);
+    try {
+      await Promise.all(
+        targets.map(acc =>
+          updateAccountSettings(acc.id, {
+            auto_confirm: true,
+            auto_consign: true,
+          }),
+        ),
+      );
+      await loadAccounts();
+    } catch (error: any) {
+      alert(error?.message || '开启自动发货开关失败，请点卡片上的「账号设置」手动开启');
+    } finally {
+      setEnablingAutoShip(false);
+    }
+  };
 
   return (
     <div className="min-w-0 space-y-6 animate-fade-in">
@@ -301,32 +334,37 @@ const AccountList: React.FC<AccountListProps> = ({ accountEditModal: AccountEdit
         </div>
       </div>
 
-      {/* 防漏发闭环自检条：仅当已登号但漏开自动发货开关或未建付款发货规则时浮出，全部就绪后自动静默隐藏 */}
-      {accounts.length > 0 && (autoDeliverCount === 0 || (paidRulesCheck.loaded && paidRulesCheck.enabledCount === 0)) && (
+      {/* 防漏发闭环自检条：同时核验「自动发货 + 自动确认发货」双开关与已启用的付款发货规则，一键直开零翻找 */}
+      {accounts.length > 0 && (incompleteAutoShipAccounts.length > 0 || autoDeliverCount === 0 || (paidRulesCheck.loaded && paidRulesCheck.enabledCount === 0)) && (
         <div className="flex flex-col gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-amber-950">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div>
               <span className="font-semibold">自动秒发自检提醒：</span>
-              {autoDeliverCount === 0
-                ? '您已接入闲鱼号，但尚未在「账号设置」里开启「自动确认发货」开关；开启并配好规则后买家付款才能 3 秒自动秒发。'
-                : '账号已就绪，还差最后一步：去「回复与发货」新建一条「付款后自动发货」规则绑定您的网盘/卡密库存。'}
+              {incompleteAutoShipAccounts.length > 0 || autoDeliverCount === 0
+                ? '您已接入闲鱼号，还需同时开启「自动发货（发卡密/网盘）」与「自动确认发货（改订单已发货状态防秒退）」两个开关，点右侧即可一键双开。'
+                : '账号自动发货双开关已就绪！还差最后一步：去「回复与发货」新建一条已启用的「付款后自动发货」规则绑定您的发货库存。'}
             </div>
           </div>
           <button
             type="button"
+            disabled={enablingAutoShip}
             onClick={() => {
-              if (autoDeliverCount === 0 && accounts[0]) {
-                void openEditModal(accounts[0]);
+              if (incompleteAutoShipAccounts.length > 0 || autoDeliverCount === 0) {
+                void handleQuickEnableAutoShip();
               } else {
                 window.history.pushState({}, '', '/app/rules');
                 window.dispatchEvent(new PopStateEvent('popstate'));
               }
             }}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-xs transition hover:bg-amber-400"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-xs transition hover:bg-amber-400 disabled:opacity-60"
           >
-            <Zap className="h-3.5 w-3.5" />
-            {autoDeliverCount === 0 ? '一键去开自动发货' : '去配第一条发货规则'}
+            {enablingAutoShip ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
+            {incompleteAutoShipAccounts.length > 0 || autoDeliverCount === 0
+              ? enablingAutoShip
+                ? '正在开启…'
+                : '一键开启自动秒发双开关'
+              : '去配第一条发货规则'}
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>

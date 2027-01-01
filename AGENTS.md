@@ -42,15 +42,15 @@ $ErrorActionPreference = "Stop"
 $InstallDir = Join-Path $HOME "XiaoHuangYuAssistant"
 $RepoApi    = "https://api.github.com/repos/Fangyuan-fyyyy/xiaohuangyu-assistant/releases/latest"
 
-# 已知最新稳定版基线（当 GitHub API 受限时的校验兜底：v1.4.0）
-$FallbackUrl    = "https://github.com/Fangyuan-fyyyy/xiaohuangyu-assistant/releases/download/v1.4.0/xiaohuangyu-windows-v1.4.0.zip"
+# 已知最新稳定版基线（当 GitHub API 受限时的校验兜底：v1.4.1）
+$FallbackUrl    = "https://github.com/Fangyuan-fyyyy/xiaohuangyu-assistant/releases/download/v1.4.1/xiaohuangyu-windows-v1.4.1.zip"
 $FallbackSize   = 12151790
-$FallbackSha256 = "606363b8adb448aeb528bcb5092b145a751c60cd02a5bde56dd1ded48149b78b"
+$FallbackSha256 = "fe18d7dd6a9c7e3361a97392b7d699c8bd7f2c8afa8367cee1d9d0c48f78e5f8"
 
 $DownloadUrl    = $FallbackUrl
 $ExpectedSize   = $FallbackSize
 $ExpectedSha256 = $FallbackSha256
-$TagName        = "v1.4.0"
+$TagName        = "v1.4.1"
 
 try {
   $rel = Invoke-RestMethod -Uri $RepoApi -Headers @{ "User-Agent" = "XiaoHuangYu-Agent-Installer" } -TimeoutSec 12

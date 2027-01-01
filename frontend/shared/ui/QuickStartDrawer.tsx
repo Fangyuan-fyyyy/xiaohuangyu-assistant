@@ -96,7 +96,7 @@ export const QuickStartDrawer: React.FC<QuickStartDrawerProps> = ({
               在「账号管理」点击 <strong className="text-ink">扫码添加新账号</strong>，用手机闲鱼 App 扫一扫即可上线。
             </p>
             <div className="rounded-lg border border-line bg-surface px-3 py-2 text-[11.5px] text-muted">
-              <strong className="text-ink">稳挂小技巧：</strong>上线后点卡片里的「账号设置」，开启 <strong className="text-ink">自动发货</strong> 与 <strong className="text-ink">长登录</strong>，通常可稳定在线 1～2 周。
+              <strong className="text-ink">稳挂小技巧：</strong>上线后首页顶部若提示未开启开关，点一下 <strong className="text-ink">一键开启自动秒发双开关</strong>，并在「账号设置」开启 <strong className="text-ink">保存登录信息（长登录）</strong>，即可长期稳定挂机。
             </div>
           </div>
 
@@ -199,19 +199,19 @@ export const QuickStartDrawer: React.FC<QuickStartDrawerProps> = ({
             </div>
             <div className="space-y-2 text-[12px] leading-relaxed text-muted">
               <div>
-                <strong className="text-ink">Q：启动后的黑框能关吗？</strong>
+                <strong className="text-ink">Q：怎么后台静默挂机、不留黑色命令框？</strong>
                 <br />
-                不能关（关掉黑框等于停止后台托管），最小化到任务栏即可，网页关掉不影响后台 24h 自动发货。
+                Windows 解压后直接双击 <code className="rounded bg-surface px-1 text-[11px] text-ink">小皇鱼助手.exe</code>，全程零黑框常驻右下角系统托盘（右键可勾选 <strong className="text-ink">开机自动启动</strong>）；网页关掉也不影响后台 24h 自动秒发。
               </div>
               <div>
                 <strong className="text-ink">Q：以后软件出新版怎么升级，账号会丢吗？</strong>
                 <br />
-                绝不会丢！关掉黑框，用新版 <code className="rounded bg-surface px-1 text-[11px] text-ink">xiaohuangyu.exe</code> 覆盖旧文件，保留 <code className="rounded bg-surface px-1 text-[11px] text-ink">data\</code> 目录不动即可无缝继承。
+                绝不会丢！左上角版本号旁出现绿点 <strong className="text-ink">新版</strong> 时，点开直接按 <strong className="text-ink">一键自动更新并重启</strong> 即可自动完成升级；哪怕手动换包，只要保留 <code className="rounded bg-surface px-1 text-[11px] text-ink">data\</code> 目录就能 100% 无损继承。
               </div>
               <div>
                 <strong className="text-ink">Q：需要花钱买 AI 接口吗？</strong>
                 <br />
-                开源版 5 大核心功能全部零 AI 依赖、0 额外费用；如需 AI 销冠聊单或多店防关联，可随时点击左侧 Pro 入口了解。
+                开源版核心功能全部零 AI 依赖、0 额外费用；如需 10～50 店独立指纹浏览器防关联、对标克隆批量上品或 AI 销冠聊单，可点击 Pro 入口免费领 3 天体验。
               </div>
               <div>
                 <strong className="text-ink">Q：遇到接口报错、实体商品兼容或软件 Bug 怎么办？</strong>

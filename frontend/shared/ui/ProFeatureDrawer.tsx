@@ -166,32 +166,33 @@ const ProVisualPreview: React.FC<{ feature: ProFeatureKey }> = ({ feature }) => 
   }
 
   if (feature === 'pro-market-radar') {
-    const keywords = [
-      { word: '小红薯运营全套实操', want: '5,508 想要', score: 94 },
-      { word: '飞书多维表格效率模板', want: '642 想要', score: 86 },
-      { word: '短视频黄金前3秒钩子', want: '418 想要', score: 79 },
+    const campaigns = [
+      { shop: '浦东主力店 · 飞书效率模板', cost: '¥18.6', cpa: '¥0.78/咨询', tag: '赢家放量', ok: true },
+      { shop: '广州天河店 · 运营实操SOP', cost: '¥12.4', cpa: '¥0.95/咨询', tag: '健康在投', ok: true },
+      { shop: '徐汇二店 · 旧版陪跑链接', cost: '¥9.2', cpa: '0 咨询预警', tag: '建议止损', ok: false },
     ];
     return (
       <div className="rounded-xl border border-line bg-canvas p-3.5 space-y-2.5">
         <div className="flex items-center justify-between text-[11px]">
-          <span className="font-semibold text-ink">蓝海搜索词卡位 & 同行爆款借力</span>
-          <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-            敏词体检 0 风险
+          <span className="font-semibold text-ink">超强擦亮跨店投流看盘 & 四象限诊断</span>
+          <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+            免二次扫码直进
           </span>
         </div>
-        <div className="space-y-2">
-          {keywords.map((kw) => (
-            <div key={kw.word} className="rounded-lg border border-line bg-surface px-3 py-2">
-              <div className="flex items-center justify-between text-[11.5px]">
-                <span className="font-semibold text-ink">{kw.word}</span>
-                <span className="text-[10.5px] font-medium text-emerald-700 tabular-nums">{kw.want}</span>
+        <div className="space-y-1.5">
+          {campaigns.map((c) => (
+            <div key={c.shop} className="flex items-center justify-between rounded-lg border border-line bg-surface px-3 py-2 text-[11.5px]">
+              <div className="min-w-0 pr-2">
+                <div className="truncate font-semibold text-ink">{c.shop}</div>
+                <div className="mt-0.5 text-[10.5px] text-muted tabular-nums">今日花费 {c.cost} · {c.cpa}</div>
               </div>
-              <div className="mt-1.5 flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas">
-                  <div className="h-full rounded-full bg-brand" style={{ width: `${kw.score}%` }} />
-                </div>
-                <span className="text-[10px] text-muted tabular-nums">机会分 {kw.score}</span>
-              </div>
+              <span
+                className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                  c.ok ? 'bg-emerald-500/10 text-emerald-700' : 'bg-amber-500/15 text-amber-800'
+                }`}
+              >
+                {c.tag}
+              </span>
             </div>
           ))}
         </div>

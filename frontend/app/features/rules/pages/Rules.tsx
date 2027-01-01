@@ -459,6 +459,7 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
           <button
             onClick={activeTab === 'automation' ? /* 当前回调处理用户交互或异步状态变化。 */ () => openNewAutomationRule('order_paid') : activeTab === 'reply' ? handleAddReplyRule : /* 当前回调处理用户交互或异步状态变化。 */ () => void openDefaultReplyModal()}
             disabled={!selectedAccountId}
+            title={!selectedAccountId ? (accounts.length === 0 ? '请先在「账号管理」扫码接入闲鱼账号' : '请先在左侧下拉框选择一个具体闲鱼账号') : undefined}
             className="ios-btn-primary px-5 py-3 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-50"
           >
             <Plus className="w-4 h-4" />
@@ -773,65 +774,82 @@ const Rules: React.FC<RulesProps> = ({ initialDeliveryTarget, onDeliveryTargetHa
               </div>
               <span className="text-[11px] text-muted">仅本地即时预览 · 不发真实消息</span>
             </div>
-            <div className="flex flex-col gap-2.5 sm:flex-row">
-              {replyModalItems.length > 0 && (
-                <select
-                  aria-label="试聊模拟关联商品"
-                  value={sandboxItemId}
-                  onChange={e => setSandboxItemId(e.target.value)}
-                  className="ios-input rounded-xl px-3 py-2 text-xs sm:w-56"
+            {!selectedAccountId && accounts.length > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-950">
+                <span>当前处于「全部账号」视图，请先切到具体店铺后再模拟该店的关键词与默认回复命中顺序。</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAccountId(accounts[0].id)}
+                  className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-amber-400"
                 >
-                  <option value="">模拟普通会话（不限商品）</option>
-                  {replyModalItems.map(it => (
-                    <option key={it.item_id} value={it.item_id}>
-                      咨询商品：{it.item_title || it.item_id}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <input
-                type="text"
-                value={sandboxText}
-                onChange={e => setSandboxText(e.target.value)}
-                placeholder="输入买家可能问的话试试，例如：在吗 / 怎么发货 / 能便宜点吗"
-                className="ios-input flex-1 rounded-xl px-3.5 py-2 text-xs"
-              />
-            </div>
-            {sandboxResult && (
-              <div className="rounded-xl border border-line bg-surface px-3.5 py-3 text-xs space-y-1.5">
-                {sandboxResult.kind === 'keyword' && (
-                  <>
-                    <div className="flex flex-wrap items-center gap-2 font-bold text-emerald-700">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                      <span>命中关键词规则：“{sandboxResult.hitExpr}”</span>
-                      {sandboxResult.rule.notify_manual && (
-                        <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[10.5px] text-orange-700">并通知人工接管</span>
-                      )}
-                    </div>
-                    <div className="whitespace-pre-wrap rounded-lg bg-canvas px-3 py-2 text-ink leading-relaxed">
-                      {sandboxResult.preview}
-                    </div>
-                  </>
-                )}
-                {sandboxResult.kind === 'default' && (
-                  <>
-                    <div className="flex flex-wrap items-center gap-2 font-bold text-blue-700">
-                      <Bot className="h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        未命中关键词 → 将触发「账号默认回复」{sandboxResult.replyOnce ? '（同一买家仅首句触发 1 次）' : ''}
-                      </span>
-                    </div>
-                    <div className="whitespace-pre-wrap rounded-lg bg-canvas px-3 py-2 text-ink leading-relaxed">
-                      {sandboxResult.preview}
-                    </div>
-                  </>
-                )}
-                {sandboxResult.kind === 'silent' && (
-                  <div className="font-semibold text-muted">
-                    未命中任何关键词，且当前账号未开启默认回复 → 系统将保持静默，等待真人客服回复。
+                  切到「{accountLabel(accounts[0])}」试聊
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  {replyModalItems.length > 0 && (
+                    <select
+                      aria-label="试聊模拟关联商品"
+                      value={sandboxItemId}
+                      onChange={e => setSandboxItemId(e.target.value)}
+                      className="ios-input rounded-xl px-3 py-2 text-xs sm:w-56"
+                    >
+                      <option value="">模拟普通会话（不限商品）</option>
+                      {replyModalItems.map(it => (
+                        <option key={it.item_id} value={it.item_id}>
+                          咨询商品：{it.item_title || it.item_id}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <input
+                    type="text"
+                    value={sandboxText}
+                    onChange={e => setSandboxText(e.target.value)}
+                    placeholder="输入买家可能问的话试试，例如：在吗 / 怎么发货 / 能便宜点吗"
+                    className="ios-input flex-1 rounded-xl px-3.5 py-2 text-xs"
+                  />
+                </div>
+                {sandboxResult && (
+                  <div className="rounded-xl border border-line bg-surface px-3.5 py-3 text-xs space-y-1.5">
+                    {sandboxResult.kind === 'keyword' && (
+                      <>
+                        <div className="flex flex-wrap items-center gap-2 font-bold text-emerald-700">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                          <span>命中关键词规则：“{sandboxResult.hitExpr}”</span>
+                          {sandboxResult.rule.notify_manual && (
+                            <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[10.5px] text-orange-700">并通知人工接管</span>
+                          )}
+                        </div>
+                        <div className="whitespace-pre-wrap rounded-lg bg-canvas px-3 py-2 text-ink leading-relaxed">
+                          {sandboxResult.preview}
+                        </div>
+                      </>
+                    )}
+                    {sandboxResult.kind === 'default' && (
+                      <>
+                        <div className="flex flex-wrap items-center gap-2 font-bold text-blue-700">
+                          <Bot className="h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            未命中关键词 → 将触发「账号默认回复」{sandboxResult.replyOnce ? '（同一买家仅首句触发 1 次）' : ''}
+                          </span>
+                        </div>
+                        <div className="whitespace-pre-wrap rounded-lg bg-canvas px-3 py-2 text-ink leading-relaxed">
+                          {sandboxResult.preview}
+                        </div>
+                      </>
+                    )}
+                    {sandboxResult.kind === 'silent' && (
+                      <div className="font-semibold text-muted">
+                        {accounts.length === 0
+                          ? '当前尚未扫码接入闲鱼账号（未命中规则时保持静默）；扫码登号并添加关键词后可在此实时预览命中话术。'
+                          : '未命中任何关键词，且当前账号未开启默认回复 → 系统将保持静默，等待真人客服回复。'}
+                      </div>
+                    )}
                   </div>
                 )}
-              </div>
+              </>
             )}
           </div>
           <div className="space-y-3">

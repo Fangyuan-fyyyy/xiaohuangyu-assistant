@@ -210,6 +210,7 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
         activeTab={activeTab}
         isAdmin={isAdmin}
         onNavigate={onNavigate}
+        onOpenPro={setProFeature}
         onLogout={onLogout}
         buildInfo={buildInfo}
         hasUnreadChatMessage={hasUnreadChatMessage}
